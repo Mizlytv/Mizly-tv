@@ -1,12 +1,12 @@
 // The remote's keys that aren't on a keyboard. Mizly's pages do the arrows and OK themselves.
 type TVs = {
   tizen?: {application: {getCurrentApplication(): {exit(): void}}, tvinputdevice?: {registerKey(name: string): void}}
-  webOS?: {platformBack?(): void}
+  webOSSystem?: {platformBack?(): void}
   appBack?(): boolean
 }
 const tv = window as unknown as TVs
 /** Out of the app, the way each TV wants it. */
-const leave = () => tv.tizen ? tv.tizen.application.getCurrentApplication().exit() : tv.webOS?.platformBack ? tv.webOS.platformBack() : window.close()
+const leave = () => tv.tizen ? tv.tizen.application.getCurrentApplication().exit() : tv.webOSSystem?.platformBack ? tv.webOSSystem.platformBack() : window.close()
 const click = (id: string) => document.getElementById(id)!.click()
 const video = () => document.getElementById("video") as HTMLVideoElement
 
