@@ -1,0 +1,25 @@
+# Builds the TV app, tests it in a browser, and keeps the files to install.
+name: build
+on:
+  push: {branches: [main]}
+  pull_request:
+permissions: {contents: read}
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: {node-version: 24, cache: npm}
+      - uses: actions/setup-go@v7
+        with: {go-version: "1.27", cache: false}
+      - run: npm ci && npm run mizly && npm run build
+      - run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg >/dev/null
+      - run: CHROME=$(which google-chrome) npm test && HOSTED=1 CHROME=$(which google-chrome) npm test
+      - run: npm run pack
+      - uses: actions/upload-artifact@v7
+        with: {name: Mizly-tv, path: "release/Mizly-*\nrelease/vizio"}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: pictures, path: test/pictures}

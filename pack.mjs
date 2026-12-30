@@ -1,0 +1,19 @@
+// Makes the files to install, in release/: an .ipk for LG, a .wgt for Samsung, and a folder to put on a web server for Vizio.
+import {execFileSync} from "node:child_process"
+import {cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync} from "node:fs"
+import {join} from "node:path"
+const size = folder => readdirSync(folder, {recursive: true, withFileTypes: true}).reduce((n, f) => n + (f.isFile() ? statSync(join(f.parentPath, f.name)).size : 0), 0)
+const run = (what, args, cwd) => execFileSync(what, args, {cwd, stdio: "inherit"})
+rmSync("release", {recursive: true, force: true}); mkdirSync("release")
+for (const tv of ["webos", "tizen"]) { cpSync("dist", `release/${tv}`, {recursive: true}); cpSync(tv, `release/${tv}`, {recursive: true}) }
+// LG's own tool does the same: a Debian package with the app in /usr/palm.
+const app = JSON.parse(readFileSync("webos/appinfo.json", "utf8")), to = "release/ipk", tar = (file, ...what) => run("tar", ["--owner=0", "--group=0", "--numeric-owner", "-czf", file, ...what], to)
+mkdirSync(`${to}/usr/palm/applications`, {recursive: true}); mkdirSync(`${to}/usr/palm/packages/${app.id}`, {recursive: true})
+cpSync("release/webos", `${to}/usr/palm/applications/${app.id}`, {recursive: true})
+writeFileSync(`${to}/usr/palm/packages/${app.id}/packageinfo.json`, JSON.stringify({id: app.id, version: app.version, app: app.id}, null, 2) + "\n")
+writeFileSync(`${to}/debian-binary`, "2.0\n")
+writeFileSync(`${to}/control`, `Package: ${app.id}\nVersion: ${app.version}\nSection: misc\nPriority: optional\nArchitecture: all\nInstalled-Size: ${size("release/webos")}\nMaintainer: Mizly\nDescription: ${app.title}\nwebOS-Package-Format-Version: 2\nwebOS-Packager-Version: x.y.x\n`)
+tar("control.tar.gz", "control"); tar("data.tar.gz", "usr")
+run("ar", ["rcD", "../Mizly-lg.ipk", "debian-binary", "control.tar.gz", "data.tar.gz"], to)
+run("zip", ["-qr9", "../Mizly-samsung.wgt", "."], "release/tizen")
+cpSync("dist", "release/vizio", {recursive: true})
