@@ -14,6 +14,6 @@ writeFileSync(`${to}/usr/palm/packages/${app.id}/packageinfo.json`, JSON.stringi
 writeFileSync(`${to}/debian-binary`, "2.0\n")
 writeFileSync(`${to}/control`, `Package: ${app.id}\nVersion: ${app.version}\nSection: misc\nPriority: optional\nArchitecture: all\nInstalled-Size: ${size("release/webos")}\nMaintainer: Mizly\nDescription: ${app.title}\nwebOS-Package-Format-Version: 2\nwebOS-Packager-Version: x.y.x\n`)
 tar("control.tar.gz", "control"); tar("data.tar.gz", "usr")
-run("ar", ["rcD", "../Mizly-lg.ipk", "debian-binary", "control.tar.gz", "data.tar.gz"], to)
-run("zip", ["-qr9", "../Mizly-samsung.wgt", "."], "release/tizen")
+run("ar", ["rcD", `../Mizly-lg-${app.version}.ipk`, "debian-binary", "control.tar.gz", "data.tar.gz"], to)
+run("zip", ["-qr9", `../Mizly-samsung-${app.version}.wgt`, "."], "release/tizen")
 cpSync("dist", "release/vizio", {recursive: true})

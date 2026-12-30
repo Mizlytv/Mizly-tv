@@ -6,8 +6,8 @@
 
 | TV | System | File | How to install it for now |
 |---|---|---|---|
-| LG, from 2022 | webOS 22 | `Mizly-lg.ipk` | Developer Mode on the TV, then LG's [webOS CLI](https://webostv.developer.lge.com/develop/tools/cli-installation) or Dev Manager |
-| Samsung, from 2022 | Tizen 6.5 | `Mizly-samsung.wgt` | Developer Mode on the TV. The file isn't signed yet: Samsung wants a certificate that names your TV, made in Tizen Studio |
+| LG, from 2022 | webOS 22 | `Mizly-lg-(version).ipk` | Developer Mode on the TV, then LG's [webOS CLI](https://webostv.developer.lge.com/develop/tools/cli-installation) or Dev Manager |
+| Samsung, from 2022 | Tizen 6.5 | `Mizly-samsung-(version).wgt` | Developer Mode on the TV. The file isn't signed yet: Samsung wants a certificate that names your TV, made in Tizen Studio |
 | Vizio | Vizio OS | the folder `vizio` | Vizio TVs open apps from a web address, so it has to be on a server, and Vizio has to approve it |
 | Xbox One, Series S and X | Xbox | `Mizly-xbox` (a folder) | See [Xbox](#xbox) |
 

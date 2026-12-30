@@ -25,6 +25,18 @@ const key = async (k, wait = 120) => { await page.keyboard.press(k); await page.
 const go = async (k, what, most = 14) => { for (let n = 0; n < most; n++) { if (await page.evaluate(w => document.activeElement?.matches(w), what)) return; await key(k) } throw Error(`${k} never got to ${what}, but to: ${await at()}`) }
 try {
   await step("starts without any server", async () => { await page.goto(start); await has(".first"); await page.waitForTimeout(500); await shot("welcome") })
+  await step("Plex: shows a code, and goes on once it's approved", async () => {
+    let approved = false
+    await page.route(/^https:\/\/(clients\.)?plex\.tv\//, r => {
+      const u = r.request().url(), cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*"}
+      if (r.request().method() === "OPTIONS") return r.fulfill({status: 204, headers: cors})
+      return r.fulfill({headers: cors, json: /resources/.test(u) ? [{name: "Shed", clientIdentifier: "s1", provides: "server", owned: true, accessToken: "t", connections: []}] : {id: 7, code: "K7MQ", authToken: approved ? "yes" : null}})
+    })
+    for (let n = 0; n < 6 && !/Plex/.test(await at()); n++) await key("ArrowDown"); await key("Enter")
+    await page.waitForFunction(() => document.querySelector(".code")?.textContent === "K7MQ"); await page.waitForTimeout(400); await shot("plex"); approved = true
+    await page.waitForFunction(() => /Shed/.test(document.querySelector("main").innerText)); await shot("plex-servers")
+    await page.unrouteAll({behavior: "ignoreErrors"}); await page.goto("about:blank"); await page.goto(start); await has(".first"); await page.waitForTimeout(500)
+  })
   await step("connects a media server", async () => {
     for (let n = 0; n < 6 && !/Jellyfin/.test(await at()); n++) await key("ArrowDown"); assert.match(await at(), /Jellyfin/)
     await key("Enter"); await has("main form input"); await go("ArrowDown", "main form input"); await shot("form")
