@@ -34,6 +34,15 @@ namespace Mizly {
       finally { wait.Complete(); }
     }
 
+    /// <summary>What the page sends along. It's read here, piece by piece: the web view's stream belongs to this thread, and handing it to another one takes the app down.</summary>
+    static async Task<byte[]> Whole(IRandomAccessStream from) {
+      using (var all = new MemoryStream()) while (true) {
+        var part = await from.ReadAsync(new Windows.Storage.Streams.Buffer(65536), 65536, InputStreamOptions.None);
+        if (part.Length == 0) return all.ToArray();
+        var bytes = part.ToArray(); all.Write(bytes, 0, bytes.Length);
+      }
+    }
+
     static async Task<CoreWebView2WebResourceResponse> Fetch(CoreWebView2WebResourceRequest from, string to, Func<IRandomAccessStream, int, string, CoreWebView2WebResourceResponse> say) {
       if (!Uri.TryCreate(to, UriKind.Absolute, out var address) || address.Scheme != "http" && address.Scheme != "https") return say(null, 400, "");
       using (var ask = new HttpRequestMessage(new HttpMethod(from.Method), address)) {
@@ -44,7 +53,7 @@ namespace Mizly {
           else if (name == "accept" || name == "authorization" || name == "range" || name.StartsWith("x-")) ask.Headers.TryAddWithoutValidation(h.Key, h.Value);
         }
         if (from.Content != null) {
-          ask.Content = new StreamContent(from.Content.AsStreamForRead());
+          ask.Content = new ByteArrayContent(await Whole(from.Content));
           if (type != null) ask.Content.Headers.TryAddWithoutValidation("Content-Type", type);
         }
         using (var got = await web.SendAsync(ask)) {
