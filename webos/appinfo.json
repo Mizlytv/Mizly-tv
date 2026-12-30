@@ -1,6 +1,6 @@
 {
   "id": "org.mizly.tv",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "vendor": "Mizly",
   "type": "web",
   "main": "index.html",
