@@ -14,7 +14,8 @@ createServer((q, r) => {
   if (q.method === "GET") return void (next = o => { next = undefined; r.end(JSON.stringify(o)) })
   let all = ""; q.on("data", d => all += d); q.on("end", () => { r.end(); said?.(all) })
 }).listen(9333, "127.0.0.1")
-const tell = async o => { for (let n = 0; n < 200 && !next; n++) await wait(50); assert.ok(next, "the app stopped answering"); return new Promise(ok => { said = ok; next(o) }) }
+const tell = async o => { for (let n = 0; n < 200 && !next; n++) await wait(50); assert.ok(next, "the app stopped answering"); return new Promise((ok, no) => { said = ok; next(o); setTimeout(no, 20000, Error("the app didn't answer " + JSON.stringify(o).slice(0, 200))) }) }
+setTimeout(() => { console.log("::error::took too long"); screen("windows-problem"); process.exit(1) }, 240000).unref()
 const run = async (what, arg) => { const got = JSON.parse(await tell({js: `(() => { try { return {is: (${what})(${JSON.stringify(arg) ?? ""})} } catch (e) { return {wrong: String(e)} } })()`})); if (got?.wrong) throw Error(got.wrong); return got?.is }
 const until = async (what, arg, most = 30000) => { for (const t = Date.now(); Date.now() - t < most; await wait(120)) if (await run(what, arg).catch(() => false)) return; throw Error("never: " + what + " " + (arg ?? "")) }
 const has = what => until(w => [...document.querySelectorAll(w)].some(e => e.getClientRects().length), what)
