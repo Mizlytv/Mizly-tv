@@ -14,8 +14,8 @@ page.on("pageerror", e => console.log("   PAGE ERROR", String(e.stack ?? e).slic
 await page.route(HOME + "**", async r => {
   const at = new URL(r.request().url())
   if (at.pathname === "/net") {
-    const {origin, referer, host, ...headers} = r.request().headers()
-    const got = await fetch(at.searchParams.get("to"), {method: r.request().method(), headers, body: r.request().postDataBuffer() ?? undefined}).catch(() => null)
+    const {origin, referer, host, "x-mizly-body": sent, ...headers} = r.request().headers()
+    const got = await fetch(at.searchParams.get("to"), {method: r.request().method(), headers, body: sent && Buffer.from(sent, "base64")}).catch(() => null)
     if (!got) return r.fulfill({status: 502})
     const data = Buffer.from(await got.arrayBuffer())
     return r.fulfill({status: got.status, contentType: got.headers.get("content-type") ?? "", body: data})
