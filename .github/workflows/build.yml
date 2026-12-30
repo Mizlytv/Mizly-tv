@@ -33,7 +33,6 @@ jobs:
     needs: build
     runs-on: windows-2022
     timeout-minutes: 45
-    permissions: {contents: write}   # TEMP
     defaults: {run: {shell: pwsh}}
     steps:
       - uses: actions/checkout@v7
@@ -48,9 +47,6 @@ jobs:
       - run: ./xbox/build.ps1 -tested
       - run: ./xbox/try.ps1
         shell: powershell   # the newer one can't install apps
-      - if: always()   # TEMP
-        shell: bash
-        run: cd test/pictures && git init -q && git checkout -qb xbox-pictures && git add windows-* && git -c user.name=ci -c user.email=ci@mizly.org commit -qm pictures && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} xbox-pictures
       - run: ./xbox/build.ps1
       - uses: actions/upload-artifact@v7
         with: {name: Mizly-xbox, path: release/xbox}
