@@ -35,22 +35,27 @@ window.fetch = (what: RequestInfo | URL, how?: RequestInit) => typeof what === "
 const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src")!
 Object.defineProperty(HTMLImageElement.prototype, "src", {...src, set(this: HTMLImageElement, url: string) {
   if (!own(url)) return src.set!.call(this, url.replace(/^\/(?!\/)/, ""))   // Mizly's own pictures lie next to this page
-  ask(url).then(async r => {
+  const coming = ask(url).then(async r => {
     const at = r.ok ? URL.createObjectURL(await r.blob()) : ""
     if (at) for (const e of ["load", "error"]) this.addEventListener(e, () => URL.revokeObjectURL(at), {once: true})
     src.set!.call(this, at || "data:,")
-  }, () => src.set!.call(this, "data:,"))
+  }).catch(() => src.set!.call(this, "data:,"))
+  arriving.set(this, coming)
 }})
+// The pages wait for a picture before they show it, and one that comes through Mizly has no address yet when they start to.
+const arriving = new WeakMap<HTMLImageElement, Promise<void>>(), decode = HTMLImageElement.prototype.decode
+HTMLImageElement.prototype.decode = async function () { await arriving.get(this); return decode.call(this) }
 
 page.fs = fs
-const agent = navigator.userAgent + " MizlyApp/1.0.0 TV"   // how Mizly's pages know that arrows move around here
+const agent = navigator.userAgent + " MizlyApp/1.0.1 TV"   // how Mizly's pages know that arrows move around here
 Object.defineProperty(navigator, "userAgent", {get: () => agent})
 
 /** Loads the Go part. A file:// page can't fetch files the usual way on every TV, but can always ask with XMLHttpRequest. */
 const file = (name: string) => new Promise<ArrayBuffer>((ok, no) => { const r = new XMLHttpRequest(); r.open("GET", name); r.responseType = "arraybuffer"; r.onload = () => r.response ? ok(r.response) : no(Error(name)); r.onerror = () => no(Error(name)); r.send() })
 export const started = (async () => {
   const at = performance.now(), go = new Go()
-  Object.assign(go.env, {MIZLY_LOCAL: "1", DATA_DIR: "/mizly"})
+  // No place to look for newer pages: they are part of this app, so it only ever asks the media servers.
+  Object.assign(go.env, {MIZLY_LOCAL: "1", DATA_DIR: "/mizly", MIZLY_PAGES: " "})
   const {instance} = await WebAssembly.instantiate(await file("mizly.wasm"), go.importObject)
   void go.run(instance)
   await ready
