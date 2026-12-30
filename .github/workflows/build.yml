@@ -46,6 +46,7 @@ jobs:
       - uses: microsoft/setup-msbuild@v3
       - run: ./xbox/build.ps1 Debug
       - run: ./xbox/try.ps1
+        shell: powershell   # the newer one can't install apps
       - run: ./xbox/build.ps1 Release
       - uses: actions/upload-artifact@v7
         with: {name: Mizly-xbox, path: release/xbox}
