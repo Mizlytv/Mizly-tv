@@ -9,9 +9,6 @@ namespace Mizly {
     public App() {
       // The page is see-through while a film plays, because the film is behind it. This has to be said before the web view exists.
       Environment.SetEnvironmentVariable("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "00FFFFFF");
-#if DEBUG
-      Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--remote-debugging-port=9222 --remote-allow-origins=*");   // so the test can look inside
-#endif
       InitializeComponent();
       RequiresPointerMode = ApplicationRequiresPointerMode.WhenRequested;   // no mouse pointer moved by the stick
     }

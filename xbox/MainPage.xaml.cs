@@ -41,8 +41,25 @@ namespace Mizly {
         core.ProcessFailed += (_, what) => { film.Stop(); if (what.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) core.Reload(); };
         core.Navigate(Home + "index.html");
         Web.Focus(FocusState.Programmatic);
+#if DEBUG
+        Tested(core);
+#endif
       };
     }
+
+#if DEBUG
+    /// <summary>For test/xbox-app.mjs: Windows lets nothing on the computer into an app, so the app asks the test what to do next. The app that people get doesn't have this.</summary>
+    async void Tested(CoreWebView2 core) {
+      using (var web = new System.Net.Http.HttpClient()) while (true) try {
+        var next = JsonObject.Parse(await web.GetStringAsync("http://127.0.0.1:9333/next")); var said = "null";
+        if (next.ContainsKey("key")) {
+          var name = next.GetNamedString("key"); var code = (int)next.GetNamedNumber("code");
+          Key(name, code, true, false); await System.Threading.Tasks.Task.Delay(40); Key(name, code, false, false);
+        } else said = await core.ExecuteScriptAsync(next.GetNamedString("js"));
+        await web.PostAsync("http://127.0.0.1:9333/said", new System.Net.Http.StringContent(said));
+      } catch (Exception) { await System.Threading.Tasks.Task.Delay(500); }
+    }
+#endif
 
     void Tell(string name, IJsonValue data) {
       if (Web.CoreWebView2 != null) Web.CoreWebView2.PostWebMessageAsJson(new JsonObject { ["name"] = JsonValue.CreateStringValue(name), ["data"] = data ?? JsonValue.CreateNullValue() }.Stringify());
