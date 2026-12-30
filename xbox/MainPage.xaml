@@ -1,0 +1,6 @@
+<Page x:Class="Mizly.MainPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:muxc="using:Microsoft.UI.Xaml.Controls" Background="Black">
+  <Grid Background="Black">
+    <MediaPlayerElement x:Name="Screen" AreTransportControlsEnabled="False" Stretch="Uniform" IsTabStop="False" IsHitTestVisible="False"/>
+    <muxc:WebView2 x:Name="Web"/>
+  </Grid>
+</Page>
