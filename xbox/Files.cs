@@ -24,7 +24,7 @@ namespace Mizly {
       CoreWebView2WebResourceResponse Say(IRandomAccessStream data, int status, string headers) => core.Environment.CreateWebResourceResponse(data, status, status < 400 ? "OK" : "Error", headers);
       try {
         var at = new Uri(e.Request.Uri); Log("ask " + e.Request.Method + " " + at.PathAndQuery.Substring(0, Math.Min(90, at.PathAndQuery.Length)));
-        if (at.AbsolutePath == "/net") e.Response = await Fetch(e.Request, Uri.UnescapeDataString(at.Query.Substring("?to=".Length)), Say);
+        if (at.AbsolutePath == "/net") { var made = await Fetch(e.Request, Uri.UnescapeDataString(at.Query.Substring("?to=".Length)), Say); Log("set"); e.Response = made; Log("is set"); }
         else {
           var name = at.AbsolutePath == "/" ? "index.html" : Uri.UnescapeDataString(at.AbsolutePath.TrimStart('/')).Replace('/', '\\');
           var file = name.Contains("..") ? null : await StorageFile.GetFileFromApplicationUriAsync(new Uri("ms-appx:///www/" + name.Replace('\\', '/')));
@@ -55,7 +55,7 @@ namespace Mizly {
           await data.WriteAsync((await got.Content.ReadAsByteArrayAsync()).AsBuffer()); data.Seek(0);
           var headers = new StringBuilder();
           foreach (var h in got.Headers.Concat(got.Content.Headers)) if (!skip.Contains(h.Key.ToLowerInvariant())) headers.Append(h.Key).Append(": ").Append(string.Join(", ", h.Value)).Append("\r\n");
-          Log("say"); return say(data, (int)got.StatusCode, headers.ToString().TrimEnd());
+          Log("say " + data.Size + " " + headers.ToString().Replace("\r\n", " | ")); var made = say(data, (int)got.StatusCode, headers.ToString().TrimEnd()); Log("made"); got.Dispose(); Log("got gone"); return made;
         }
       }
     }
