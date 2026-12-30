@@ -23,6 +23,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: {name: dist-xbox, path: dist-xbox}
       - uses: actions/upload-artifact@v7
+        with: {name: film, path: test/film.mp4}
+      - uses: actions/upload-artifact@v7
         if: always()
         with: {name: pictures, path: test/pictures}
 
@@ -39,6 +41,8 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v7
         with: {name: dist-xbox, path: dist-xbox}
+      - uses: actions/download-artifact@v7
+        with: {name: film, path: test}
       - uses: microsoft/setup-msbuild@v3
       - run: ./xbox/build.ps1 Debug
       - run: ./xbox/try.ps1
