@@ -8,8 +8,8 @@
   "mizly": "6b15f87db829485cb4cae38619813f30192ba7fd",
   "scripts": {
     "mizly": "bash mizly.sh",
-    "build": "tsc && node build.mjs",
-    "test": "node test/run.mjs",
+    "build": "tsc && node build.mjs && node build.mjs xbox",
+    "test": "node test/run.mjs && node test/xbox.mjs",
     "pack": "node pack.mjs"
   },
   "devDependencies": {

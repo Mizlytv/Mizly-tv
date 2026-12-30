@@ -1,5 +1,9 @@
 node_modules/
 dist/
+dist-xbox/
+xbox/bin/
+xbox/obj/
+xbox/AppPackages/
 release/
 test/pictures/
 test/film.mp4

@@ -3,10 +3,11 @@ import "./old.ts"
 import "./keys.ts"
 import "./plays.ts"
 import {fs} from "./files.ts"
+import {VERSION} from "./version.ts"
 
 type Ask = (method: string, path: string, headers: [string, string][], body: Uint8Array | null, head: (status: number, headers: [string, string][]) => void, data: (part: Uint8Array) => void, end: () => void) => (() => void) | null
 declare const Go: new () => {env: Record<string, string>, importObject: WebAssembly.Imports, run(i: WebAssembly.Instance): Promise<void>}
-const page = window as unknown as {fs: unknown, mizlyReady(): void, mizlyAsk: Ask}
+const page = window as unknown as {fs: unknown, mizlyReady(): void, mizlyAsk: Ask, mizlyAgent?: string}
 
 const real = window.fetch.bind(window)
 const ready = new Promise<void>(ok => { page.mizlyReady = ok })
@@ -47,7 +48,7 @@ const arriving = new WeakMap<HTMLImageElement, Promise<void>>(), decode = HTMLIm
 HTMLImageElement.prototype.decode = async function () { await arriving.get(this); return decode.call(this) }
 
 page.fs = fs
-const agent = navigator.userAgent + " MizlyApp/1.0.1 TV"   // how Mizly's pages know that arrows move around here
+const agent = navigator.userAgent + (page.mizlyAgent ?? ` MizlyApp/${VERSION} TV`)   // how Mizly's pages know that arrows move around here
 Object.defineProperty(navigator, "userAgent", {get: () => agent})
 
 /** Loads the Go part. A file:// page can't fetch files the usual way on every TV, but can always ask with XMLHttpRequest. */

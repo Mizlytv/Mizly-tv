@@ -21,5 +21,30 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: {name: Mizly-tv, path: "release/Mizly-*\nrelease/vizio"}
       - uses: actions/upload-artifact@v7
+        with: {name: dist-xbox, path: dist-xbox}
+      - uses: actions/upload-artifact@v7
         if: always()
         with: {name: pictures, path: test/pictures}
+
+  # Only this Windows still has what builds apps for Xbox.
+  xbox:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults: {run: {shell: pwsh}}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: {node-version: 24, cache: npm}
+      - run: npm ci
+      - uses: actions/download-artifact@v7
+        with: {name: dist-xbox, path: dist-xbox}
+      - uses: microsoft/setup-msbuild@v3
+      - run: ./xbox/build.ps1 Debug
+      - run: ./xbox/try.ps1
+      - run: ./xbox/build.ps1 Release
+      - uses: actions/upload-artifact@v7
+        with: {name: Mizly-xbox, path: release/xbox}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: pictures-xbox, path: test/pictures}
