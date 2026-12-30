@@ -54,7 +54,7 @@ namespace Mizly {
         var next = JsonObject.Parse(await web.GetStringAsync("http://127.0.0.1:9333/next")); var said = "null";
         if (next.ContainsKey("key")) {
           var name = next.GetNamedString("key"); var code = (int)next.GetNamedNumber("code");
-          Key(name, code, true, false); await System.Threading.Tasks.Task.Delay(40); Key(name, code, false, false);
+          Files.Log("key " + name); Key(name, code, true, false); await System.Threading.Tasks.Task.Delay(40); Key(name, code, false, false);
         } else said = await core.ExecuteScriptAsync(next.GetNamedString("js"));
         await web.PostAsync("http://127.0.0.1:9333/said", new System.Net.Http.StringContent(said));
       } catch (Exception) { await System.Threading.Tasks.Task.Delay(500); }
@@ -62,6 +62,7 @@ namespace Mizly {
 #endif
 
     void Tell(string name, IJsonValue data) {
+      Files.Log("tell " + name);
       if (Web.CoreWebView2 != null) Web.CoreWebView2.PostWebMessageAsJson(new JsonObject { ["name"] = JsonValue.CreateStringValue(name), ["data"] = data ?? JsonValue.CreateNullValue() }.Stringify());
     }
 
@@ -80,6 +81,7 @@ namespace Mizly {
 
     async void Hear(CoreWebView2 core, CoreWebView2WebMessageReceivedEventArgs e) {
       if (!JsonObject.TryParse(e.TryGetWebMessageAsString(), out var o)) return;
+      Files.Log("hear " + o.Stringify());
       switch (o.GetNamedString("do", "")) {
         case "typing": typing = o.GetNamedBoolean("on", false); break;
         case "leave": Application.Current.Exit(); break;

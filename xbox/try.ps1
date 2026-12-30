@@ -10,5 +10,6 @@ CheckNetIsolation LoopbackExempt -a "-n=$($app.PackageFamilyName)"
 $env:MIZLY_APP = "shell:AppsFolder\$($app.PackageFamilyName)!App"
 node test/xbox-app.mjs; $code = $LASTEXITCODE
 if ($code) {
+  Get-Content "$env:LOCALAPPDATA\Packages\$($app.PackageFamilyName)\LocalState\log.txt" -Tail 28 | Out-String | ForEach-Object { "::error::log: $($_ -replace '\r?\n', ' ;; ')" }
   Get-WinEvent -FilterHashtable @{LogName = "Application"; Level = 2} -MaxEvents 9 -ErrorAction Ignore | Where-Object { $_.Message -notmatch "HSM" } | ForEach-Object { "::error::event: $(($_.Message -replace '\s+', ' ').Substring(0, [math]::Min(700, ($_.Message -replace '\s+', ' ').Length)))" } }
 exit $code

@@ -18,11 +18,12 @@ namespace Mizly {
     static readonly Dictionary<string, string> types = new Dictionary<string, string> { [".html"] = "text/html; charset=utf-8", [".js"] = "text/javascript; charset=utf-8", [".css"] = "text/css; charset=utf-8", [".svg"] = "image/svg+xml", [".wasm"] = "application/wasm", [".woff2"] = "font/woff2" };
     static readonly string[] skip = { "content-encoding", "content-length", "transfer-encoding", "connection", "set-cookie" };
 
+    public static void Log(string s) { try { File.AppendAllText(Path.Combine(ApplicationData.Current.LocalFolder.Path, "log.txt"), DateTime.Now.ToString("ss.fff ") + s + "\r\n"); } catch (Exception) { } }
     public static async void Answer(CoreWebView2 core, CoreWebView2WebResourceRequestedEventArgs e) {
       var wait = e.GetDeferral();
       CoreWebView2WebResourceResponse Say(IRandomAccessStream data, int status, string headers) => core.Environment.CreateWebResourceResponse(data, status, status < 400 ? "OK" : "Error", headers);
       try {
-        var at = new Uri(e.Request.Uri);
+        var at = new Uri(e.Request.Uri); Log("ask " + e.Request.Method + " " + at.PathAndQuery.Substring(0, Math.Min(90, at.PathAndQuery.Length)));
         if (at.AbsolutePath == "/net") e.Response = await Fetch(e.Request, Uri.UnescapeDataString(at.Query.Substring("?to=".Length)), Say);
         else {
           var name = at.AbsolutePath == "/" ? "index.html" : Uri.UnescapeDataString(at.AbsolutePath.TrimStart('/')).Replace('/', '\\');
@@ -30,8 +31,8 @@ namespace Mizly {
           e.Response = Say(await file.OpenReadAsync(), 200, "Content-Type: " + (types.TryGetValue(Path.GetExtension(name), out var type) ? type : "application/octet-stream") + "\r\nCache-Control: no-cache");
         }
       } catch (Exception wrong) when (wrong is FileNotFoundException || wrong is NullReferenceException) { e.Response = Say(null, 404, ""); }
-      catch (Exception) { e.Response = null; e.Response = Say(null, 502, ""); }
-      finally { wait.Complete(); }
+      catch (Exception x) { Log("wrong " + x.GetType() + " " + x.Message); e.Response = null; e.Response = Say(null, 502, ""); }
+      finally { Log("complete"); wait.Complete(); Log("completed"); }
     }
 
     static async Task<CoreWebView2WebResourceResponse> Fetch(CoreWebView2WebResourceRequest from, string to, Func<IRandomAccessStream, int, string, CoreWebView2WebResourceResponse> say) {
@@ -48,13 +49,13 @@ namespace Mizly {
           ask.Content = new ByteArrayContent(Convert.FromBase64String(body));
           if (type != null) ask.Content.Headers.TryAddWithoutValidation("Content-Type", type);
         }
-        using (var got = await web.SendAsync(ask)) {
+        Log("send"); using (var got = await web.SendAsync(ask)) {
           // shortcut: an answer is read whole before the page sees it. Fine for lists and pictures; films don't come this way.
-          var data = new InMemoryRandomAccessStream();
+          Log("got " + got.StatusCode); var data = new InMemoryRandomAccessStream();
           await data.WriteAsync((await got.Content.ReadAsByteArrayAsync()).AsBuffer()); data.Seek(0);
           var headers = new StringBuilder();
           foreach (var h in got.Headers.Concat(got.Content.Headers)) if (!skip.Contains(h.Key.ToLowerInvariant())) headers.Append(h.Key).Append(": ").Append(string.Join(", ", h.Value)).Append("\r\n");
-          return say(data, (int)got.StatusCode, headers.ToString().TrimEnd());
+          Log("say"); return say(data, (int)got.StatusCode, headers.ToString().TrimEnd());
         }
       }
     }
