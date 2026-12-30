@@ -7,11 +7,11 @@ import {asked, jellyfin} from "./jellyfin.mjs"
 mkdirSync("test/pictures", {recursive: true})
 const den = await jellyfin({open: false}), wait = ms => new Promise(ok => setTimeout(ok, ms)), say = (what) => console.log(`::notice::${what}`)
 const screen = name => { try { execFileSync("powershell", ["-NoProfile", "-Command", `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $s=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $b=New-Object System.Drawing.Bitmap $s.Width,$s.Height; [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size); $b.Save("$PWD\\test\\pictures\\${name}.png")`]) } catch {} }
-let b, page
+let b, page, why = ""
 try {
   spawn("explorer.exe", [process.env.MIZLY_APP], {detached: true, stdio: "ignore"}).unref()
-  for (let n = 0; n < 40 && !b; n++) { await wait(1500); b = await chromium.connectOverCDP("http://127.0.0.1:9222", {timeout: 3000}).catch(() => null) }
-  screen("windows-start"); assert.ok(b, "the app's web view never answered")
+  for (let n = 0; n < 12 && !b; n++) { await wait(1500); b = await chromium.connectOverCDP("http://127.0.0.1:9222", {timeout: 9000}).catch(e => { why = String(e); return null }) }
+  screen("windows-start"); assert.ok(b, "the app's web view never answered: " + why + " " + await fetch("http://127.0.0.1:9222/json/list").then(r => r.text(), String))
   page = b.contexts()[0].pages()[0]; page.setDefaultTimeout(30000)
   page.on("pageerror", e => console.log("::error::page: " + String(e.stack ?? e).replace(/\s+/g, " ").slice(0, 400)))
   const key = async k => { await page.keyboard.press(k); await wait(150) }, at = () => page.evaluate(() => (document.activeElement?.textContent ?? "").trim())
