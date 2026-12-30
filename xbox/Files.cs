@@ -63,11 +63,10 @@ namespace Mizly {
         }
         using (var got = await web.TrySendRequestAsync(ask)) {
           if (!got.Succeeded) return (null, 502, "");
-          var answer = got.ResponseMessage; var whole = await answer.Content.TryReadAsBufferAsync();
-          if (!whole.Succeeded) return (null, 502, "");
+          var answer = got.ResponseMessage; var whole = await answer.Content.ReadAsBufferAsync();
           var headers = new StringBuilder();
           foreach (var h in answer.Headers.Concat(answer.Content.Headers)) if (!skip.Contains(h.Key.ToLowerInvariant())) headers.Append(h.Key).Append(": ").Append(h.Value).Append("\r\n");
-          return (whole.Value, (int)answer.StatusCode, headers.ToString().TrimEnd());
+          return (whole, (int)answer.StatusCode, headers.ToString().TrimEnd());
         }
       }
     }
