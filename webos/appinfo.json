@@ -1,0 +1,14 @@
+{
+  "id": "org.mizly.tv",
+  "version": "0.1.0",
+  "vendor": "Mizly",
+  "type": "web",
+  "main": "index.html",
+  "title": "Mizly",
+  "icon": "icon80.png",
+  "largeIcon": "icon130.png",
+  "bgColor": "#101012",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "requiredACG": []
+}

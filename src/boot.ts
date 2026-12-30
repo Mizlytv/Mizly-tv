@@ -1,0 +1,58 @@
+// Starts Mizly inside the page, and lets the page's own calls to it end up there. After that come Mizly's usual pages, which notice nothing.
+import "./old.ts"
+import "./keys.ts"
+import "./plays.ts"
+import {fs} from "./files.ts"
+
+type Ask = (method: string, path: string, headers: [string, string][], body: Uint8Array | null, head: (status: number, headers: [string, string][]) => void, data: (part: Uint8Array) => void, end: () => void) => (() => void) | null
+declare const Go: new () => {env: Record<string, string>, importObject: WebAssembly.Imports, run(i: WebAssembly.Instance): Promise<void>}
+const page = window as unknown as {fs: unknown, mizlyReady(): void, mizlyAsk: Ask}
+
+const real = window.fetch.bind(window)
+const ready = new Promise<void>(ok => { page.mizlyReady = ok })
+/** Whether an address means Mizly itself: /api/…, /play/… and /poster. */
+const own = (url: string) => /^\/(api|play|poster|healthz)\b/.test(url)
+
+/** What fetch does, but with Mizly in this page. */
+async function ask(path: string, {method = "GET", headers, body, signal}: RequestInit = {}): Promise<Response> {
+  await ready
+  const bytes = body == null ? null : new Uint8Array(await new Response(body).arrayBuffer())
+  return new Promise((ok, no) => {
+    let to: ReadableStreamDefaultController<Uint8Array> | undefined, over = false, stop: (() => void) | null = null
+    const quit = () => { if (over) return; over = true; stop?.(); const e = new DOMException("Stopped", "AbortError"); no(e); try { to?.error(e) } catch {} }
+    if (signal?.aborted) return quit()
+    signal?.addEventListener("abort", quit)
+    const stream = new ReadableStream<Uint8Array>({start: c => { to = c }, cancel: () => { over = true; stop?.() }})
+    stop = page.mizlyAsk(method, path, [...new Headers(headers)], bytes,
+      (status, h) => ok(new Response([204, 205, 304].includes(status) ? null : stream, {status, headers: h})),
+      part => { if (!over) to!.enqueue(part) },
+      () => { signal?.removeEventListener("abort", quit); if (!over) { over = true; to!.close() } })
+  })
+}
+window.fetch = (what: RequestInfo | URL, how?: RequestInit) => typeof what === "string" && own(what) ? ask(what, how) : real(what, how)
+
+// Pictures that a media server only gives with a sign-in come through Mizly too.
+const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src")!
+Object.defineProperty(HTMLImageElement.prototype, "src", {...src, set(this: HTMLImageElement, url: string) {
+  if (!own(url)) return src.set!.call(this, url.replace(/^\/(?!\/)/, ""))   // Mizly's own pictures lie next to this page
+  ask(url).then(async r => {
+    const at = r.ok ? URL.createObjectURL(await r.blob()) : ""
+    if (at) for (const e of ["load", "error"]) this.addEventListener(e, () => URL.revokeObjectURL(at), {once: true})
+    src.set!.call(this, at || "data:,")
+  }, () => src.set!.call(this, "data:,"))
+}})
+
+page.fs = fs
+const agent = navigator.userAgent + " MizlyApp/0.1.0 TV"   // how Mizly's pages know that arrows move around here
+Object.defineProperty(navigator, "userAgent", {get: () => agent})
+
+/** Loads the Go part. A file:// page can't fetch files the usual way on every TV, but can always ask with XMLHttpRequest. */
+const file = (name: string) => new Promise<ArrayBuffer>((ok, no) => { const r = new XMLHttpRequest(); r.open("GET", name); r.responseType = "arraybuffer"; r.onload = () => r.response ? ok(r.response) : no(Error(name)); r.onerror = () => no(Error(name)); r.send() })
+export const started = (async () => {
+  const at = performance.now(), go = new Go()
+  Object.assign(go.env, {MIZLY_LOCAL: "1", DATA_DIR: "/mizly"})
+  const {instance} = await WebAssembly.instantiate(await file("mizly.wasm"), go.importObject)
+  void go.run(instance)
+  await ready
+  console.log(`Mizly is up after ${Math.round(performance.now() - at)} ms`)
+})()
