@@ -39,6 +39,6 @@ try {
   await run(() => { document.querySelector("video").currentTime = 7 }); await until(() => document.querySelector("video").currentTime > 7.5 && !document.querySelector("video").seeking); say("skips")
   await run(() => document.querySelector("video").pause()); await wait(300); const [one, two] = [await run(() => document.querySelector("video").currentTime), (await wait(700), await run(() => document.querySelector("video").currentTime))]; assert.ok(two - one < .3, "pause pauses"); await run(() => document.querySelector("video").play())
   await until(() => document.querySelector("video").ended || document.getElementById("player").hidden); say("gets to the end")
-  await run(() => { setTimeout(() => location.reload()) }); await wait(1500); await has("section .row .card"); say("remembers the server")
+  await run(() => { location.hash = "#/"; setTimeout(() => location.reload(), 100) }); await wait(1500); await has("section .row .card"); say("remembers the server")
 } catch (e) { console.log("::error::" + String(e.stack ?? e).replace(/\s+/g, " ").slice(0, 700)); console.log("::error::asked: " + asked.slice(-12).join(", ")); screen("windows-problem"); process.exitCode = 1 }
 process.exit()

@@ -1,9 +1,8 @@
 // What the pages say to the Xbox app around them, and hear from it.
-import {VERSION} from "./version.ts"
 type Host = {postMessage(what: string): void, addEventListener(name: "message", tell: (e: {data: {name: string, data?: unknown}}) => void): void}
 const page = window as unknown as {chrome: {webview: Host}, ReactNativeWebView: object, mizlyAgent: string, mizlyHear?(what: object): void}
 const host = page.chrome.webview, say = (o: object) => host.postMessage(JSON.stringify(o))
-page.mizlyAgent = ` MizlyApp/${VERSION}+exo TV`
+page.mizlyAgent = " MizlyApp/0.1.0+exo TV"
 page.ReactNativeWebView = {postMessage: (what: string) => { if (what.startsWith("own?")) host.postMessage(what.slice(4)) }}
 window.close = () => say({do: "leave"})
 host.addEventListener("message", ({data}) => {

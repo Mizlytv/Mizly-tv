@@ -24,25 +24,23 @@ namespace Mizly {
     static readonly Dictionary<string, string> types = new Dictionary<string, string> { [".html"] = "text/html; charset=utf-8", [".js"] = "text/javascript; charset=utf-8", [".css"] = "text/css; charset=utf-8", [".svg"] = "image/svg+xml", [".wasm"] = "application/wasm", [".woff2"] = "font/woff2" };
     static readonly string[] skip = { "content-encoding", "content-length", "transfer-encoding", "connection", "set-cookie" };
 
-    public static void Log(string s) { try { File.AppendAllText(Path.Combine(ApplicationData.Current.LocalFolder.Path, "log.txt"), DateTime.Now.ToString("ss.fff ") + s + "\r\n"); } catch (Exception) { } }   // TEMP
     public static async void Answer(CoreWebView2 core, CoreWebView2WebResourceRequestedEventArgs e) {
       var wait = e.GetDeferral();
       void Say(IRandomAccessStream data, int status, string headers) => e.Response = core.Environment.CreateWebResourceResponse(data, status, status < 400 ? "OK" : "Error", headers);
       try {
-        var at = new Uri(e.Request.Uri); Log("ask " + e.Request.Method + " " + at.PathAndQuery.Substring(0, Math.Min(90, at.PathAndQuery.Length)));   // TEMP
+        var at = new Uri(e.Request.Uri);
         if (at.AbsolutePath == "/net") {
           var (bytes, status, headers) = await Fetch(e.Request, Uri.UnescapeDataString(at.Query.Substring("?to=".Length)));
           // shortcut: an answer is read whole before the page sees it. Fine for lists and pictures; films don't come this way.
           var data = new InMemoryRandomAccessStream();
           if (bytes != null) { await data.WriteAsync(bytes); data.Seek(0); }
-          Log("say " + status);   // TEMP
           Say(data, status, headers);
         } else {
           var path = Path.Combine(Package.Current.InstalledLocation.Path, "www", at.AbsolutePath == "/" ? "index.html" : Uri.UnescapeDataString(at.AbsolutePath.TrimStart('/')).Replace('/', '\\'));
           if (path.Contains("..") || !File.Exists(path)) Say(null, 404, "");
           else Say(await (await StorageFile.GetFileFromPathAsync(path)).OpenReadAsync(), 200, "Content-Type: " + (types.TryGetValue(Path.GetExtension(path), out var type) ? type : "application/octet-stream") + "\r\nCache-Control: no-cache");
         }
-      } catch (Exception x) { Log("wrong " + x.GetType() + " " + x.Message); Say(null, 502, ""); }
+      } catch (Exception) { Say(null, 502, ""); }
       finally { wait.Complete(); }
     }
 

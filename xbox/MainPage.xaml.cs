@@ -41,13 +41,13 @@ namespace Mizly {
         core.ProcessFailed += (_, what) => { film.Stop(); if (what.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) core.Reload(); };
         core.Navigate(Home + "index.html");
         Web.Focus(FocusState.Programmatic);
-#if DEBUG
+#if TESTED
         Tested(core);
 #endif
       };
     }
 
-#if DEBUG
+#if TESTED
     /// <summary>For test/xbox-app.mjs: Windows lets nothing on the computer into an app, so the app asks the test what to do next. The app that people get doesn't have this.</summary>
     async void Tested(CoreWebView2 core) {
       using (var web = new System.Net.Http.HttpClient()) while (true) try {
@@ -62,7 +62,6 @@ namespace Mizly {
 #endif
 
     void Tell(string name, IJsonValue data) {
-      Files.Log("tell " + name + " " + data?.Stringify());   // TEMP
       if (Web.CoreWebView2 != null) Web.CoreWebView2.PostWebMessageAsJson(new JsonObject { ["name"] = JsonValue.CreateStringValue(name), ["data"] = data ?? JsonValue.CreateNullValue() }.Stringify());
     }
 
@@ -81,7 +80,6 @@ namespace Mizly {
 
     async void Hear(CoreWebView2 core, CoreWebView2WebMessageReceivedEventArgs e) {
       if (!JsonObject.TryParse(e.TryGetWebMessageAsString(), out var o)) return;
-      Files.Log("hear " + o.Stringify());   // TEMP
       switch (o.GetNamedString("do", "")) {
         case "typing": typing = o.GetNamedBoolean("on", false); break;
         case "leave": Application.Current.Exit(); break;

@@ -45,13 +45,13 @@ jobs:
       - uses: actions/download-artifact@v7
         with: {name: film, path: test}
       - uses: microsoft/setup-msbuild@v3
-      - run: ./xbox/build.ps1 Debug
+      - run: ./xbox/build.ps1 -tested
       - run: ./xbox/try.ps1
         shell: powershell   # the newer one can't install apps
       - if: always()   # TEMP
         shell: bash
         run: cd test/pictures && git init -q && git checkout -qb xbox-pictures && git add windows-* && git -c user.name=ci -c user.email=ci@mizly.org commit -qm pictures && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} xbox-pictures
-      - run: ./xbox/build.ps1 Release
+      - run: ./xbox/build.ps1
       - uses: actions/upload-artifact@v7
         with: {name: Mizly-xbox, path: release/xbox}
       - uses: actions/upload-artifact@v7
