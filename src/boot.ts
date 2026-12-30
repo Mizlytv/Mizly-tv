@@ -43,7 +43,7 @@ Object.defineProperty(HTMLImageElement.prototype, "src", {...src, set(this: HTML
 }})
 
 page.fs = fs
-const agent = navigator.userAgent + " MizlyApp/0.1.0 TV"   // how Mizly's pages know that arrows move around here
+const agent = navigator.userAgent + " MizlyApp/1.0.0 TV"   // how Mizly's pages know that arrows move around here
 Object.defineProperty(navigator, "userAgent", {get: () => agent})
 
 /** Loads the Go part. A file:// page can't fetch files the usual way on every TV, but can always ask with XMLHttpRequest. */
