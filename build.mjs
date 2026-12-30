@@ -10,8 +10,33 @@ const scripts = [...page.matchAll(/<script src="\/([^"]+)"><\/script>\n/g)].map(
 for (const f of scripts) f.startsWith("lib/") ? cpSync(`${MIZLY}/web/${f}`, `${OUT}/${f}`) : writeFileSync(`${OUT}/${f}`, (await transform(readFileSync(`${MIZLY}/web/${f}`, "utf8"), {target})).code)
 // The pages are laid out for a TV of 960 by 540, as on Android. LG's and Samsung's say 1920 by 1080, so every size is doubled.
 const twice = css => css.replace(/(\d*\.?\d+)px/g, (_, n) => n * 2 + "px") + `html{font-size:200%}
-@supports not (aspect-ratio:1){.art{height:0;padding-bottom:150%;position:relative}.wide .art{padding-bottom:56.25%}.art>img,.art>span{position:absolute;top:0;left:0;width:100%;height:100%}}`
-writeFileSync(OUT + "/style.css", (await transform((XBOX ? String : twice)(readFileSync(`${MIZLY}/web/style.css`, "utf8")), {target, loader: "css"})).code.replaceAll("url(/", "url("))
+@supports not (aspect-ratio:1){.art{height:0;padding-bottom:150%;position:relative}.wide .art{padding-bottom:56.25%}.art>img,.art>span{position:absolute;top:0;left:0;width:100%;height:100%}}
+dialog{height:fit-content;align-content:start}
+@supports not (accent-color:auto){[data-tv] :focus,[data-tv] .card:focus .art{outline:0;box-shadow:0 0 0 8px var(--ground),0 0 0 14px #fff}[data-tv] .card:focus{box-shadow:none}}`   // before Chrome 94 an outline has square corners
+/** One selector for each that :is() stands for, which came with Chrome 88. */
+const spread = selector => {
+  const from = selector.indexOf(":is("), parts = [""]
+  if (from < 0) return selector
+  let deep = 1, at = from + 4
+  for (; deep; at++) { const c = selector[at]; deep += c === "(" ? 1 : c === ")" ? -1 : 0; if (c === "," && deep === 1) parts.push(""); else if (deep) parts[parts.length - 1] += c }
+  return parts.map(p => spread(selector.slice(0, from) + p + selector.slice(at))).join(",")
+}
+/** The same looks in words that Chrome 85 to 94 knows, which Samsung's TVs of 2022 and 2023 have. A blur shows as a black square over a film there, so none. */
+const older = css => {
+  const mixes = {}, parts = hex => (hex.length === 4 ? [...hex.slice(1)].map(c => c + c) : hex.slice(1).match(/../g)).map(c => parseInt(c, 16))
+  css = css.replace(/color-mix\(in srgb,var\(--ground\)(?:,#fff (\d+)%| (\d+)%,transparent)\)/g, (_, white, solid) => {
+    const name = white ? `--white${white}` : `--solid${solid}`
+    mixes[name] = hex => white ? `rgb(${parts(hex).map(c => Math.round(c + (255 - c) * white / 100))})` : `rgba(${parts(hex)},${solid / 100})`
+    return `var(${name})`
+  }).replace(/--ground:(#\w+)/g, (all, hex) => all + Object.entries(mixes).map(([name, mix]) => `;${name}:${mix(hex)}`).join(""))
+    .replace(/([{;])(translate|rotate|scale):([^;}]+)/g, (_, before, how, to) => `${before}transform:${to === "none" ? to : `${how}(${to.trim().replace(/\s+/g, ",")})`}`)
+    .replace(/(transition:[^;}]*?)\b(translate|rotate|scale)\b/g, "$1transform").replace(/(-webkit-)?backdrop-filter:[^;}]+;?/g, "").replace(/([\d.]+)dvh/g, "$1vh")
+    .replace(/:not\(([^()]*,[^()]*)\)/g, (_, all) => all.split(",").map(one => `:not(${one})`).join("")).replace(/[^{}]*:is\([^{}]*(?=\{)/g, spread)
+  const left = css.match(/color-mix|:is\(|[{;](translate|rotate|scale):/)
+  if (left) throw Error(`TVs don't know ${left[0]}`)
+  return css
+}
+writeFileSync(OUT + "/style.css", (await transform((XBOX ? String : css => older(twice(css)))(readFileSync(`${MIZLY}/web/style.css`, "utf8")), {target, loader: "css"})).code.replaceAll("url(/", "url("))
 for (const f of ["font.woff2", "icon.svg"]) cpSync(`${MIZLY}/web/${f}`, `${OUT}/${f}`)
 page = page.replace(/<script src="\/lib/, `<script src="wasm_exec.js"></script>\n<script src="boot.js"></script>\n$&`).replaceAll(/(src|href)="\//g, '$1="')
 writeFileSync(OUT + "/index.html", page)
