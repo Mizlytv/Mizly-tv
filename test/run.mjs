@@ -2,14 +2,16 @@
 // HOSTED=1 opens it from a web address with a browser's usual rules, as on a Vizio.
 import assert from "node:assert/strict"
 import {createServer} from "node:http"
-import {mkdirSync, readFileSync} from "node:fs"
-import {extname, resolve} from "node:path"
+import {mkdirSync, readFileSync, readdirSync} from "node:fs"
+import {extname, join, relative, resolve} from "node:path"
 import {chromium} from "playwright"
 import {asked, jellyfin} from "./jellyfin.mjs"
-const den = await jellyfin()
+const den = await jellyfin({looks: true})
 const step = async (what, run) => { const t = Date.now(); await run(); console.log("ok", what, Date.now() - t, "ms") }
 mkdirSync("test/pictures", {recursive: true})
-const site = createServer((q, r) => { try { const f = q.url === "/" ? "/index.html" : q.url; const data = readFileSync("dist" + f); r.setHeader("Content-Type", {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".wasm": "application/wasm"}[extname(f)] ?? "application/octet-stream"); r.end(data) } catch { r.writeHead(404).end() } }).listen(0, "127.0.0.1")
+const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".wasm": "application/wasm"}
+const files = new Map(readdirSync("dist", {recursive: true, withFileTypes: true}).filter(f => f.isFile()).map(f => { const at = join(f.parentPath, f.name); return ["/" + relative("dist", at), readFileSync(at)] }))
+const site = createServer((q, r) => { const f = q.url === "/" ? "/index.html" : q.url, data = files.get(f); if (!data) return r.writeHead(404).end(); r.setHeader("Content-Type", types[extname(f)] ?? "application/octet-stream"); r.end(data) }).listen(0, "127.0.0.1")
 await new Promise(ok => site.once("listening", ok))
 const start = process.env.HOSTED ? `http://127.0.0.1:${site.address().port}/` : "file://" + resolve("dist/index.html")
 const b = await chromium.launch({executablePath: process.env.CHROME, args: [...(process.env.HOSTED ? [] : ["--disable-web-security", "--allow-file-access-from-files"]), "--no-sandbox", "--autoplay-policy=no-user-gesture-required"]})
@@ -48,6 +50,12 @@ try {
     await page.waitForTimeout(500); await go("ArrowDown", ".card"); await shot("focus")
     await key("Enter"); await has(".hero .main"); await has(".hero .scene"); await shot("title"); await key("Enter")
     await page.waitForFunction(() => document.querySelector("video").currentTime > .5); await shot("film")
+  })
+  await step("left and right show what's there first", async () => {
+    await page.waitForFunction(() => !!strip); await key("ArrowRight", 0)
+    await page.waitForFunction(() => { const i = document.querySelector("#peek i"), r = i.getBoundingClientRect(); return /blob:/.test(i.style.backgroundImage) && Math.abs(r.width / r.height - 16 / 9) < .05 }); await shot("skipping")
+    await page.waitForFunction(() => document.getElementById("peek").hidden && document.querySelector("video").currentTime > 8)
+    await page.evaluate(() => { document.querySelector("video").currentTime = 1 }); await page.waitForTimeout(500)
   })
   await step("the remote's own keys pause, play and go back", async () => {
     const press = code => page.evaluate(c => { const e = new KeyboardEvent("keydown", {bubbles: true, cancelable: true}); Object.defineProperty(e, "keyCode", {value: c}); document.body.dispatchEvent(e) }, code)

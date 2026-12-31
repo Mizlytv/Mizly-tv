@@ -37,7 +37,7 @@ try {
   assert.match(await page.evaluate(() => tv.url), new RegExp(`^http://${server.address}/.*static=true`), "the file itself")
   assert.ok((await said()).includes("AUDIO 4"), "the English sound it can play, not the French or the commentary: " + await said())
   assert.equal(await page.evaluate(() => [document.documentElement, document.body, document.getElementById("player")].map(e => getComputedStyle(e).backgroundColor).join()), Array(3).fill("rgba(0, 0, 0, 0)").join(), "the film is behind the page")
-  await page.evaluate(() => tvHear.onsubtitlechange("400", "Hello<br><i>there</i>")); assert.equal(await page.evaluate(() => document.getElementById("words").textContent), "Hello\nthere")
+  await page.evaluate(() => tvHear.onsubtitlechange("400", "{\\an8}Hello<br><i>there</i> <scr<b>ipt>&amp; you")); assert.equal(await page.evaluate(() => document.getElementById("words").textContent), "Hello\nthere ipt>& you")
   await page.screenshot({path: "test/pictures/samsung.png"}); await page.waitForFunction(() => !document.getElementById("words").textContent)
   await press(19); await page.waitForFunction(() => tv.state === "PAUSED"); await press(415); await page.waitForFunction(() => tv.state === "PLAYING")
   await press(417); await press(417); await page.waitForFunction(() => !tv.busy && tvSaid.filter(s => /^seek/.test(s)).length > 1 && tv.state === "PLAYING")

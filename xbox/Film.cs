@@ -9,6 +9,7 @@ using Windows.System.Display;
 using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media;
 
 namespace Mizly {
   /// <summary>The Xbox's own player: the untouched file, in 4K and HDR. What it can't show it says, and then the page plays it, with the media server converting if needed. The names it tells are mpv's, as on every device.</summary>
@@ -18,7 +19,7 @@ namespace Mizly {
     readonly MediaPlayer player = new MediaPlayer { AutoPlay = false };
     readonly DisplayRequest awake = new DisplayRequest();
     readonly DispatcherTimer clock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-    MediaPlaybackItem item; int audio, sub; bool opened, skipping, paused = true, lit, switched; double rate = 1;
+    MediaPlaybackItem item; int audio, sub; bool opened, skipping, paused = true, lit, switched; double rate = 1, zoom = 1;
 
     public Film(MediaPlayerElement on, Action<string, IJsonValue> say) {
       screen = on; tell = say; here = on.Dispatcher;
@@ -72,7 +73,7 @@ namespace Mizly {
       var gamma = about.Properties.TryGetValue(Transfer, out var how) ? Convert.ToUInt32(how) : 0;   // MFVideoTransFunc_2084 and _HLG
       await Fit(about.Width, fps, gamma == 15 || gamma == 16);
       if (one != item) return;
-      opened = true;
+      opened = true; Closer();
       Tell("duration", player.PlaybackSession.NaturalDuration.TotalSeconds);
       tell("video-params", new JsonObject { ["w"] = JsonValue.CreateNumberValue(about.Width), ["h"] = JsonValue.CreateNumberValue(about.Height), ["gamma"] = JsonValue.CreateStringValue(gamma == 15 ? "pq" : gamma == 16 ? "hlg" : "") });
       Tell("video-codec", about.Subtype.ToLowerInvariant());
@@ -109,9 +110,17 @@ namespace Mizly {
         case "pause": paused = value != 0; if (opened) { if (paused) player.Pause(); else player.Play(); } break;
         case "speed": rate = value; if (opened) player.PlaybackSession.PlaybackRate = value; break;
         case "volume": player.Volume = Math.Max(0, Math.Min(1, value)); break;
+        case "zoom": zoom = Math.Max(1, Math.Min(4, value)); Closer(); break;
         case "mute": player.IsMuted = value != 0; break;
         case "time": if (opened) { skipping = true; player.PlaybackSession.Position = TimeSpan.FromSeconds(value); } break;
       }
+    }
+    /// <summary>The picture gets bigger than the screen, so no black border is left. The page knows how much. With subtitles it never gets taller than the screen, because the Xbox draws them on the picture.</summary>
+    void Closer() {
+      double w = player.PlaybackSession.NaturalVideoWidth, h = player.PlaybackSession.NaturalVideoHeight, across = screen.ActualWidth, down = screen.ActualHeight, by = zoom;
+      if (sub > 0 && w > 0 && h > 0 && across > 0) by = Math.Min(by, down / (h * Math.Min(across / w, down / h)));
+      screen.RenderTransformOrigin = new Windows.Foundation.Point(.5, .5);
+      screen.RenderTransform = new ScaleTransform { ScaleX = by, ScaleY = by };
     }
     /// <summary>Someone left for the Xbox's home screen.</summary>
     public void Pause() { if (opened && !paused) { paused = true; player.Pause(); Tell("pause", true); } }
