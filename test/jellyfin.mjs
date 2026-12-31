@@ -6,7 +6,8 @@ const film = {Id: "f1", Type: "Movie", Name: "Harbor Lights", ProductionYear: 20
 if (!existsSync("test/film.mp4")) execFileSync("ffmpeg", "-v error -f lavfi -i testsrc=s=640x360:r=24 -f lavfi -i sine=440 -t 10 -c:v libx264 -pix_fmt yuv420p -g 24 -c:a aac -movflags +faststart test/film.mp4".split(" "))
 export const asked = [], movie = readFileSync("test/film.mp4")
 /** open: whether it lets any web page ask it things. */
-export async function jellyfin({open = true, host = "127.0.0.1", port = 0} = {}) {
+export async function jellyfin({open = true, host = "127.0.0.1", port = 0, film: other} = {}) {
+Object.assign(film.MediaSources[0], other)
 const server = createServer((q, r) => {
   const at = new URL(q.url, "http://x").pathname.toLowerCase(); asked.push(q.method + " " + at)
   if (open) { r.setHeader("Access-Control-Allow-Origin", "*"); r.setHeader("Access-Control-Allow-Headers", "*") } if (q.method === "OPTIONS") return r.writeHead(204).end()

@@ -6,6 +6,8 @@ const size = folder => readdirSync(folder, {recursive: true, withFileTypes: true
 const run = (what, args, cwd) => execFileSync(what, args, {cwd, stdio: "inherit"})
 rmSync("release", {recursive: true, force: true}); mkdirSync("release")
 for (const tv of ["webos", "tizen"]) { cpSync("dist", `release/${tv}`, {recursive: true}); cpSync(tv, `release/${tv}`, {recursive: true}) }
+// Only a Samsung has this file, which brings its own player.
+writeFileSync("release/tizen/index.html", readFileSync("release/tizen/index.html", "utf8").replace("<script", '<script src="$WEBAPIS/webapis/webapis.js"></script>\n<script'))
 // LG's own tool does the same: a Debian package with the app in /usr/palm.
 const app = JSON.parse(readFileSync("webos/appinfo.json", "utf8")), to = "release/ipk", tar = (file, ...what) => run("tar", ["--owner=0", "--group=0", "--numeric-owner", "-czf", file, ...what], to)
 mkdirSync(`${to}/usr/palm/applications`, {recursive: true}); mkdirSync(`${to}/usr/palm/packages/${app.id}`, {recursive: true})
