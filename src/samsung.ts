@@ -17,7 +17,7 @@ const plain = (says: string) => new DOMParser().parseFromString(says.replace(/<b
 const tell = (name: string, data: unknown = null) => page.mizlyHear?.({name, data})
 
 if (av) {
-  page.mizlyAgent = " MizlyApp/1.0.5+exo TV"   // the pages then hand films over, as they do to Android's own player
+  page.mizlyAgent = " MizlyApp/1.0.6+exo TV"   // the pages then hand films over, as they do to Android's own player
   let film = 0, opened = false, paused = true, skipping = false, next: number | null = null, until = 0, now = 0
   const hole = Object.assign(document.createElement("object"), {type: "application/avplayer"}), words = Object.assign(document.createElement("div"), {id: "words"})
   hole.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1"

@@ -37,6 +37,7 @@ try {
   const film = await run(() => { const v = document.querySelector("video"); return {own, src: v.currentSrc, w: v.videoWidth, h: v.videoHeight, length: v.duration, at: v.currentTime} }); say("plays " + JSON.stringify(film))
   assert.deepEqual([film.own, film.src, film.w, film.h], [true, "", 640, 360], "the Xbox's own player has to show it")
   const pixel = await run(() => getComputedStyle(document.body).backgroundColor); assert.equal(pixel, "rgba(0, 0, 0, 0)")
+  assert.equal(await run(() => { const zoomed = OWN.zoom && borderless; OWN.set("zoom", 1.5); return zoomed }), true); await wait(500); screen("windows-closer"); await run(() => { fit() }); say("fills the screen, " + await run(() => closer().toFixed(2)))
   await run(() => { document.querySelector("video").currentTime = 7 }); await until(() => document.querySelector("video").currentTime > 7.5 && !document.querySelector("video").seeking); say("skips")
   await run(() => document.querySelector("video").pause()); await wait(300); const [one, two] = [await run(() => document.querySelector("video").currentTime), (await wait(700), await run(() => document.querySelector("video").currentTime))]; assert.ok(two - one < .3, "pause pauses"); await run(() => document.querySelector("video").play())
   await until(() => document.querySelector("video").ended || document.getElementById("player").hidden); say("gets to the end")
