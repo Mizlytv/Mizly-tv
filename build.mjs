@@ -24,8 +24,9 @@ const spread = selector => {
   return parts.map(p => spread(selector.slice(0, from) + p + selector.slice(at))).join(",")
 }
 /** The same looks in words that Chrome 85 to 94 knows, which Samsung's TVs of 2022 and 2023 have. A blur shows as a black square over a film there, so none. */
+const mixes = {}
 const older = css => {
-  const mixes = {}, parts = hex => (hex.length === 4 ? [...hex.slice(1)].map(c => c + c) : hex.slice(1).match(/../g)).map(c => parseInt(c, 16))
+  const parts = hex => (hex.length === 4 ? [...hex.slice(1)].map(c => c + c) : hex.slice(1).match(/../g)).map(c => parseInt(c, 16))
   css = css.replace(/color-mix\(in srgb,var\(--ground\)(?:,#fff (\d+)%| (\d+)%,transparent)\)/g, (_, white, solid) => {
     const name = white ? `--white${white}` : `--solid${solid}`
     mixes[name] = hex => white ? `rgb(${parts(hex).map(c => Math.round(c + (255 - c) * white / 100))})` : `rgba(${parts(hex)},${solid / 100})`
@@ -40,6 +41,13 @@ const older = css => {
   return css
 }
 writeFileSync(OUT + "/style.css", (await transform((XBOX ? String : css => older(twice(css)))(readFileSync(`${MIZLY}/web/style.css`, "utf8")), {target, loader: "css"})).code.replaceAll("url(/", "url("))
+writeFileSync(OUT + "/words.js", `window.mizlyWords = ${JSON.stringify(readFileSync(`${MIZLY}/web/lang.txt`, "utf8"))}\n` + readFileSync(OUT + "/words.js", "utf8"))   // a TV's app may not read a file of its own
+// Those older ones can't mix a theme's colors in their style sheet, so the page does it.
+if (!XBOX) writeFileSync(OUT + "/themes.js", readFileSync(OUT + "/themes.js", "utf8") + `
+;{ const wear = wearTheme, mixes = ${JSON.stringify(Object.keys(mixes))}
+wearTheme = id => { wear(id); const {ground} = themeOf(id) || THEMES.charcoal, parts = [1, 3, 5].map(n => parseInt(ground.slice(n, n + 2), 16)), s = document.documentElement.style
+  for (const name of mixes) { const n = +name.match(/\\d+/)[0]; s.setProperty(name, name.startsWith("--white") ? "rgb(" + parts.map(c => Math.round(c + (255 - c) * n / 100)) + ")" : "rgba(" + parts + "," + n / 100 + ")") } }
+applyPrefs() }`)
 for (const f of ["font.woff2", "icon.svg"]) cpSync(`${MIZLY}/web/${f}`, `${OUT}/${f}`)
 page = page.replace(/<script src="\/lib/, `<script src="wasm_exec.js"></script>\n<script src="boot.js"></script>\n$&`).replaceAll(/(src|href)="\//g, '$1="')
 writeFileSync(OUT + "/index.html", page)
