@@ -3,6 +3,7 @@ import "./old.ts"
 import "./keys.ts"
 import "./plays.ts"
 import "./plex.ts"
+import {limits} from "./samsung.ts"
 import {fs} from "./files.ts"
 
 type Ask = (method: string, path: string, headers: [string, string][], body: Uint8Array | null, head: (status: number, headers: [string, string][]) => void, data: (part: Uint8Array) => void, end: () => void) => (() => void) | null
@@ -17,6 +18,7 @@ const own = (url: string) => /^\/(api|play|poster|healthz)\b/.test(url)
 /** What fetch does, but with Mizly in this page. */
 async function ask(path: string, {method = "GET", headers, body, signal}: RequestInit = {}): Promise<Response> {
   await ready
+  if (limits.length && /\/play$/.test(path) && typeof body === "string") { const o = JSON.parse(body); if (o.can?.includes("everything")) { o.can.push(...limits); body = JSON.stringify(o) } }
   const bytes = body == null ? null : new Uint8Array(await new Response(body).arrayBuffer())
   return new Promise((ok, no) => {
     let to: ReadableStreamDefaultController<Uint8Array> | undefined, over = false, stop: (() => void) | null = null
@@ -48,7 +50,7 @@ const arriving = new WeakMap<HTMLImageElement, Promise<void>>(), decode = HTMLIm
 HTMLImageElement.prototype.decode = async function () { await arriving.get(this); return decode.call(this) }
 
 page.fs = fs
-const agent = navigator.userAgent + (page.mizlyAgent ?? " MizlyApp/1.0.3 TV")   // how Mizly's pages know that arrows move around here
+const agent = navigator.userAgent + (page.mizlyAgent ?? " MizlyApp/1.0.4 TV")   // how Mizly's pages know that arrows move around here
 Object.defineProperty(navigator, "userAgent", {get: () => agent})
 
 /** Loads the Go part. A file:// page can't fetch files the usual way on every TV, but can always ask with XMLHttpRequest. */

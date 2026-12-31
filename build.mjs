@@ -7,11 +7,13 @@ rmSync(OUT, {recursive: true, force: true}); mkdirSync(OUT + "/lib", {recursive:
 await build({entryPoints: [XBOX ? "src/xbox.ts" : "src/boot.ts"], bundle: true, format: "iife", target, outfile: OUT + "/boot.js"})
 let page = readFileSync(`${MIZLY}/web/index.html`, "utf8")
 const scripts = [...page.matchAll(/<script src="\/([^"]+)"><\/script>\n/g)].map(m => m[1])
-for (const f of scripts) f.startsWith("lib/") ? cpSync(`${MIZLY}/web/${f}`, `${OUT}/${f}`) : writeFileSync(`${OUT}/${f}`, (await transform(readFileSync(`${MIZLY}/web/${f}`, "utf8"), {target})).code)
+for (const f of scripts) f.startsWith("lib/") ? cpSync(`${MIZLY}/web/${f}`, `${OUT}/${f}`) : writeFileSync(`${OUT}/${f}`, (await transform(readFileSync(`${MIZLY}/web/${f}`, "utf8").replaceAll('"ExoPlayer"', XBOX ? '"Xbox"' : '"Samsung"'), {target})).code)
 // The pages are laid out for a TV of 960 by 540, as on Android. LG's and Samsung's say 1920 by 1080, so every size is doubled.
 const twice = css => css.replace(/(\d*\.?\d+)px/g, (_, n) => n * 2 + "px") + `html{font-size:200%}
 @supports not (aspect-ratio:1){.art{height:0;padding-bottom:150%;position:relative}.wide .art{padding-bottom:56.25%}.art>img,.art>span{position:absolute;top:0;left:0;width:100%;height:100%}}
 dialog{height:fit-content;align-content:start}
+[data-tv] #stats:not([hidden]){top:176px;left:96px;max-width:calc(100% - 192px)}
+#words{position:absolute;left:5%;right:5%;bottom:8%;text-align:center;white-space:pre-line;font-size:52px;line-height:1.3;color:#fff;text-shadow:0 0 6px #000,0 0 6px #000,0 3px 6px #000;pointer-events:none}#player:not(.quiet) #words{bottom:27%}
 @supports not (accent-color:auto){[data-tv] :focus,[data-tv] .card:focus .art{outline:0;box-shadow:0 0 0 8px var(--ground),0 0 0 14px #fff}[data-tv] .card:focus{box-shadow:none}}`   // before Chrome 94 an outline has square corners
 /** One selector for each that :is() stands for, which came with Chrome 88. */
 const spread = selector => {
@@ -32,6 +34,7 @@ const older = css => {
     .replace(/([{;])(translate|rotate|scale):([^;}]+)/g, (_, before, how, to) => `${before}transform:${to === "none" ? to : `${how}(${to.trim().replace(/\s+/g, ",")})`}`)
     .replace(/(transition:[^;}]*?)\b(translate|rotate|scale)\b/g, "$1transform").replace(/(-webkit-)?backdrop-filter:[^;}]+;?/g, "").replace(/([\d.]+)dvh/g, "$1vh")
     .replace(/:not\(([^()]*,[^()]*)\)/g, (_, all) => all.split(",").map(one => `:not(${one})`).join("")).replace(/[^{}]*:is\([^{}]*(?=\{)/g, spread)
+    .replace("[data-own]:has(body.watching),", "[data-own].watching,")   // samsung.ts puts it there; one selector it doesn't know makes a browser drop the whole rule
   const left = css.match(/color-mix|:is\(|[{;](translate|rotate|scale):/)
   if (left) throw Error(`TVs don't know ${left[0]}`)
   return css
