@@ -1,5 +1,5 @@
 // The whole app as a TV opens it, against a stand-in for Jellyfin. CHROME can point to an older browser, like the ones in TVs.
-// HOSTED=1 opens it from a web address with a browser's usual rules, as on a Vizio.
+// HD=1 opens the one for LG's Full HD TVs, after "npm run pack". HOSTED=1 opens it from a web address with a browser's usual rules, as on a Vizio.
 import assert from "node:assert/strict"
 import {createServer} from "node:http"
 import {mkdirSync, readFileSync} from "node:fs"
@@ -11,12 +11,12 @@ const step = async (what, run) => { const t = Date.now(); await run(); console.l
 mkdirSync("test/pictures", {recursive: true})
 const site = createServer((q, r) => { try { const f = q.url === "/" ? "/index.html" : q.url; const data = readFileSync("dist" + f); r.setHeader("Content-Type", {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".wasm": "application/wasm"}[extname(f)] ?? "application/octet-stream"); r.end(data) } catch { r.writeHead(404).end() } }).listen(0, "127.0.0.1")
 await new Promise(ok => site.once("listening", ok))
-const start = process.env.HOSTED ? `http://127.0.0.1:${site.address().port}/` : "file://" + resolve("dist/index.html")
+const start = process.env.HOSTED ? `http://127.0.0.1:${site.address().port}/` : "file://" + resolve(process.env.HD ? "release/webos-hd/index.html" : "dist/index.html")
 const b = await chromium.launch({executablePath: process.env.CHROME, args: [...(process.env.HOSTED ? [] : ["--disable-web-security", "--allow-file-access-from-files"]), "--no-sandbox", "--autoplay-policy=no-user-gesture-required"]})
-const page = await (await b.newContext({viewport: {width: 1920, height: 1080}, deviceScaleFactor: 1, serviceWorkers: "allow"})).newPage(); console.log("  ", (await page.evaluate(() => navigator.userAgent)).match(/Chrome\/\d+/)[0])
+const page = await (await b.newContext({viewport: process.env.HD ? {width: 1280, height: 720} : {width: 1920, height: 1080}, deviceScaleFactor: 1, serviceWorkers: "allow"})).newPage(); console.log("  ", (await page.evaluate(() => navigator.userAgent)).match(/Chrome\/\d+/)[0])
 page.setDefaultTimeout(20000)
 page.on("console", m => { if (!/ERR_|favicon/.test(m.text())) console.log("  ", m.type(), m.text().slice(0, 300)) }); page.on("pageerror", e => console.log("   PAGE ERROR", String(e.stack ?? e).slice(0, 400)))
-const shot = name => page.screenshot({path: `test/pictures/${name}${process.env.CHROME ? "-old" : ""}.png`}).catch(() => {})
+const shot = name => page.screenshot({path: `test/pictures/${name}${process.env.HD ? "-hd" : ""}${process.env.CHROME ? "-old" : ""}.png`}).catch(() => {})
 // Playwright's own ways to look and click need a newer browser. A TV only has the arrows and OK anyway.
 const has = (what) => page.waitForFunction(w => [...document.querySelectorAll(w)].some(e => e.getClientRects().length), what)
 const at = () => page.evaluate(() => { const e = document.activeElement; return e && e !== document.body ? (e.getAttribute("aria-label") || e.textContent || e.tagName).trim() : "" })

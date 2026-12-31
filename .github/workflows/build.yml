@@ -17,7 +17,7 @@ jobs:
       - run: npm ci && npm run mizly && npm run build
       - run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg >/dev/null
       - run: CHROME=$(which google-chrome) npm test && HOSTED=1 CHROME=$(which google-chrome) npm test
-      - run: npm run pack
+      - run: npm run pack && HD=1 CHROME=$(which google-chrome) node test/run.mjs
       - uses: actions/upload-artifact@v7
         with: {name: Mizly-tv, path: "release/Mizly-*\nrelease/vizio"}
       - uses: actions/upload-artifact@v7
