@@ -5,9 +5,9 @@ import {cpSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "node:fs"
 const XBOX = process.argv[2] === "xbox", OUT = XBOX ? "dist-xbox" : "dist", MIZLY = "mizly", target = XBOX ? "chrome115" : "chrome85"
 rmSync(OUT, {recursive: true, force: true}); mkdirSync(OUT + "/lib", {recursive: true})
 await build({entryPoints: [XBOX ? "src/xbox.ts" : "src/boot.ts"], bundle: true, format: "iife", target, outfile: OUT + "/boot.js"})
-let page = readFileSync(`${MIZLY}/web/index.html`, "utf8")
+let page = readFileSync(`${MIZLY}/server/web/index.html`, "utf8")
 const scripts = [...page.matchAll(/<script src="\/([^"]+)"><\/script>\n/g)].map(m => m[1])
-for (const f of scripts) f.startsWith("lib/") ? cpSync(`${MIZLY}/web/${f}`, `${OUT}/${f}`) : writeFileSync(`${OUT}/${f}`, (await transform(readFileSync(`${MIZLY}/web/${f}`, "utf8").replaceAll('"ExoPlayer"', XBOX ? '"Xbox"' : '"Samsung"'), {target})).code)
+for (const f of scripts) f.startsWith("lib/") ? cpSync(`${MIZLY}/server/web/${f}`, `${OUT}/${f}`) : writeFileSync(`${OUT}/${f}`, (await transform(readFileSync(`${MIZLY}/server/web/${f}`, "utf8").replaceAll('"ExoPlayer"', XBOX ? '"Xbox"' : '"Samsung"'), {target})).code)
 // The pages are laid out for a TV of 960 by 540, as on Android. LG's and Samsung's say 1920 by 1080, so every size is doubled.
 const twice = css => css.replace(/(\d*\.?\d+)px/g, (_, n) => n * 2 + "px") + `html{font-size:200%}
 @supports not (aspect-ratio:1){.art{height:0;padding-bottom:150%;position:relative}.wide .art{padding-bottom:56.25%}.art>img,.art>span{position:absolute;top:0;left:0;width:100%;height:100%}}
@@ -40,15 +40,15 @@ const older = css => {
   if (left) throw Error(`TVs don't know ${left[0]}`)
   return css
 }
-writeFileSync(OUT + "/style.css", (await transform((XBOX ? String : css => older(twice(css)))(readFileSync(`${MIZLY}/web/style.css`, "utf8")), {target, loader: "css"})).code.replaceAll("url(/", "url("))
-writeFileSync(OUT + "/words.js", `window.mizlyWords = ${JSON.stringify(readFileSync(`${MIZLY}/web/lang.txt`, "utf8"))}\n` + readFileSync(OUT + "/words.js", "utf8"))   // a TV's app may not read a file of its own
+writeFileSync(OUT + "/style.css", (await transform((XBOX ? String : css => older(twice(css)))(readFileSync(`${MIZLY}/server/web/style.css`, "utf8")), {target, loader: "css"})).code.replaceAll("url(/", "url("))
+writeFileSync(OUT + "/words.js", `window.mizlyWords = ${JSON.stringify(readFileSync(`${MIZLY}/server/web/lang.txt`, "utf8"))}\n` + readFileSync(OUT + "/words.js", "utf8"))   // a TV's app may not read a file of its own
 // Those older ones can't mix a theme's colors in their style sheet, so the page does it.
 if (!XBOX) writeFileSync(OUT + "/themes.js", readFileSync(OUT + "/themes.js", "utf8") + `
 ;{ const wear = wearTheme, mixes = ${JSON.stringify(Object.keys(mixes))}
 wearTheme = id => { wear(id); const {ground} = themeOf(id) || THEMES.charcoal, parts = [1, 3, 5].map(n => parseInt(ground.slice(n, n + 2), 16)), s = document.documentElement.style
   for (const name of mixes) { const n = +name.match(/\\d+/)[0]; s.setProperty(name, name.startsWith("--white") ? "rgb(" + parts.map(c => Math.round(c + (255 - c) * n / 100)) + ")" : "rgba(" + parts + "," + n / 100 + ")") } }
 applyPrefs() }`)
-for (const f of ["font.woff2", "icon.svg"]) cpSync(`${MIZLY}/web/${f}`, `${OUT}/${f}`)
+for (const f of ["font.woff2", "icon.svg"]) cpSync(`${MIZLY}/server/web/${f}`, `${OUT}/${f}`)
 page = page.replace(/<script src="\/lib/, `<script src="wasm_exec.js"></script>\n<script src="boot.js"></script>\n$&`).replaceAll(/(src|href)="\//g, '$1="')
 writeFileSync(OUT + "/index.html", page)
 for (const f of ["wasm_exec.js", "mizly.wasm"]) cpSync("go/" + f, `${OUT}/${f}`)
