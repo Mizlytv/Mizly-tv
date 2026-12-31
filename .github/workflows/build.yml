@@ -28,6 +28,22 @@ jobs:
         if: always()
         with: {name: pictures, path: test/pictures}
 
+  # Signs the Samsung app: for the store on main, once the two secrets are there, and otherwise only to see that it works.
+  samsung:
+    needs: build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: {name: Mizly-tv, path: release}
+      - run: tizen/sign.sh release/Mizly-samsung-*.wgt
+        env:
+          SAMSUNG_CERT: ${{github.ref == 'refs/heads/main' && secrets.SAMSUNG_CERT || ''}}
+          SAMSUNG_PASSWORD: ${{github.ref == 'refs/heads/main' && secrets.SAMSUNG_PASSWORD || ''}}
+      - uses: actions/upload-artifact@v7
+        with: {name: Mizly-samsung-signed, path: "release/*-store.wgt\nrelease/*-test.wgt"}
+
   # Only this Windows still has what builds apps for Xbox.
   xbox:
     needs: build
