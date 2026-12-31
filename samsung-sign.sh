@@ -7,7 +7,7 @@ OUT=${FROM%.wgt}$([ -n "${SAMSUNG_CERT:-}" ] && echo -store || echo -test).wgt
 umask 077; T=$(mktemp -d); trap 'rm -rf "$T" "$DATA/profile" "$DATA/keystore/author"' EXIT
 if ! [ -x "$TIZEN" ]; then
   curl -fsSL --retry 3 -o "$T/studio" https://download.tizen.org/sdk/Installer/tizen-studio_5.5/web-cli_Tizen_Studio_5.5_ubuntu-64.bin
-  sha256sum "$T/studio"
+  sha256sum -c --quiet <<< "ab67baff79907f08b374e86c7cedf38dff9cc91d73548cefe07f10eee5819ecf  $T/studio"   # the one this was tried with, because it gets to see the certificate
   chmod +x "$T/studio"; "$T/studio" --accept-license "$STUDIO" > "$T/log" 2>&1 || { tail -20 "$T/log"; exit 1; }
 fi
 if [ -n "${SAMSUNG_CERT:-}" ]; then base64 -d <<< "$SAMSUNG_CERT" > "$T/author.p12"

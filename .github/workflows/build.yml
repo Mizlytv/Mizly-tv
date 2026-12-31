@@ -69,3 +69,22 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: {name: pictures-xbox, path: test/pictures}
+
+  # A new version number becomes a release, with the files to hand in at Samsung and LG. Only once there is a certificate for the store.
+  publish:
+    needs: [build, samsung, xbox]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: {name: Mizly-tv, path: release}
+      - uses: actions/download-artifact@v7
+        with: {name: Mizly-samsung-signed, path: release}
+      - run: |
+          v=v$(node -p "require('./package.json').version")
+          ls release/*-store.wgt || { echo "::warning::No SAMSUNG_CERT yet, so there is no release"; exit 0; }
+          gh release view "$v" >/dev/null 2>&1 && { echo "$v is already out"; exit 0; }
+          gh release create "$v" release/*-store.wgt release/*.ipk --target "$GITHUB_SHA" --title "Mizly for TVs ${v#v}" --notes "Files for the stores of Samsung (.wgt) and LG (.ipk)."
+        env: {GH_TOKEN: "${{github.token}}"}
