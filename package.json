@@ -1,11 +1,11 @@
 {
   "name": "mizly-tv",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Mizly for LG, Samsung and Vizio TVs",
   "license": "MIT",
   "type": "module",
-  "mizly": "6b2942c17f64f8672362f97da00a88190d98c11c",
+  "mizly": "628325d84fb912abc34079b83ac8bc73d461dcd0",
   "scripts": {
     "mizly": "bash mizly.sh",
     "build": "tsc && node build.mjs && node build.mjs xbox",

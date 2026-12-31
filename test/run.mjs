@@ -62,6 +62,11 @@ try {
     await press(19); assert.ok(await page.evaluate(() => document.querySelector("video").paused)); await press(415); await page.waitForFunction(() => !document.querySelector("video").paused)
     await press(461); await page.waitForFunction(() => document.getElementById("player").hidden); await press(10009); await page.waitForFunction(() => /^(#\/)?$/.test(location.hash))
   })
+  await step("wears a theme, and speaks another language", async () => {
+    await page.evaluate(() => { setPref("theme", "ember"); setPref("lang", "de"); location.hash = "#/settings/appearance" }); await page.waitForTimeout(700); await page.reload()
+    await page.waitForFunction(() => document.querySelector("#side a")?.textContent === "Start" && getComputedStyle(document.body).backgroundColor === "rgb(23, 16, 13)", null, {timeout: 20000}); await shot("german")
+    await page.evaluate(() => { setPref("lang", "en"); setPref("theme", "charcoal") }); await page.waitForTimeout(700)
+  })
   await step("tells the server how far", async () => { for (let n = 0; n < 30 && !asked.some(a => a.includes("/sessions/playing/stopped")); n++) await page.waitForTimeout(100); assert.ok(asked.some(a => a.includes("/sessions/playing/stopped"))) })
   console.log("memory", Math.round(await page.evaluate(() => performance.memory.usedJSHeapSize / 1e6)), "MB in JS,", JSON.stringify(await page.evaluate(() => Object.keys(localStorage).map(k => [k, localStorage[k].length]))))
 } catch (e) { console.log("FAILED", String(e.stack).slice(0, 600)); console.log(asked.slice(-25).join("\n")); await shot("problem"); process.exitCode = 1 }
