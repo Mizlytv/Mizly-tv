@@ -50,7 +50,7 @@ const arriving = new WeakMap<HTMLImageElement, Promise<void>>(), decode = HTMLIm
 HTMLImageElement.prototype.decode = async function () { await arriving.get(this); return decode.call(this) }
 
 page.fs = fs
-const agent = navigator.userAgent + (page.mizlyAgent ?? " MizlyApp/1.0.4 TV")   // how Mizly's pages know that arrows move around here
+const agent = navigator.userAgent + (page.mizlyAgent ?? " MizlyApp/1.0.5 TV")   // how Mizly's pages know that arrows move around here
 Object.defineProperty(navigator, "userAgent", {get: () => agent})
 
 /** Loads the Go part. A file:// page can't fetch files the usual way on every TV, but can always ask with XMLHttpRequest. */
