@@ -1,5 +1,5 @@
 #!/bin/bash
-# Signs the Samsung app with Samsung's own tools: tizen/sign.sh release/Mizly-samsung-(version).wgt makes …-store.wgt next to it.
+# Signs the Samsung app with Samsung's own tools: ./samsung-sign.sh release/Mizly-samsung-(version).wgt makes …-store.wgt next to it.
 # SAMSUNG_CERT is author.p12 in base64 and SAMSUNG_PASSWORD its password. Without them it takes a certificate made for this once, which only shows that signing works.
 set -euo pipefail
 FROM=$(realpath "$1") STUDIO=$HOME/tizen-studio DATA=$HOME/tizen-studio-data TIZEN=$HOME/tizen-studio/tools/ide/bin/tizen

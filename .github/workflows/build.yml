@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with: {name: Mizly-tv, path: release}
-      - run: tizen/sign.sh release/Mizly-samsung-*.wgt
+      - run: ./samsung-sign.sh release/Mizly-samsung-*.wgt
         env:
           SAMSUNG_CERT: ${{github.ref == 'refs/heads/main' && secrets.SAMSUNG_CERT || ''}}
           SAMSUNG_PASSWORD: ${{github.ref == 'refs/heads/main' && secrets.SAMSUNG_PASSWORD || ''}}
