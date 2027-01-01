@@ -31,7 +31,7 @@ try {
   for (let n = 0; n < 6 && !/Jellyfin/.test(await at()); n++) await key("ArrowDown")
   await key("Enter"); await has("main form input"); await go("ArrowDown", "main form input")
   for (const [n, v] of [server.address, "jake", "pw"].entries()) { if (n) await key("ArrowDown"); await page.keyboard.type(v) }
-  await go("ArrowDown", "main form button.main"); await key("Enter"); await has("section .row .card"); await page.waitForTimeout(800)
+  await go("ArrowDown", "main form button.main"); await key("Enter"); await page.waitForFunction(() => /default settings/.test(document.activeElement?.textContent)); await key("Enter"); await has("section .row .card"); await page.waitForTimeout(800)
   await go("ArrowDown", ".card"); await key("Enter"); await has(".hero .main"); await page.waitForTimeout(300); await key("Enter")
   await page.waitForFunction(() => tv.at > 500 && document.querySelector("video").currentTime > .4)
   assert.match(await page.evaluate(() => tv.url), new RegExp(`^http://${server.address}/.*static=true`), "the file itself")

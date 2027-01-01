@@ -31,7 +31,7 @@ try {
   for (let n = 0; n < 6 && !/Jellyfin/.test(await at()); n++) await key("ArrowDown")
   await key("Enter"); await has("main form input"); await go("ArrowDown", "main form input")
   for (const [n, v] of [den.address, "jake", "pw"].entries()) { if (n) await key("ArrowDown"); await run(v => document.execCommand("insertText", false, v), v) }
-  await go("ArrowDown", "main form button.main"); await key("Enter"); await has("section .row .card"); await wait(800); screen("windows-home"); say("connects a media server")
+  await go("ArrowDown", "main form button.main"); await key("Enter"); await until(() => /default settings/.test(document.activeElement?.textContent)); await key("Enter"); await has("section .row .card"); await wait(800); screen("windows-home"); say("connects a media server")
   await go("ArrowDown", ".card"); await key("Enter"); await has(".hero .main"); await wait(400); await key("Enter")
   await until(() => document.querySelector("video").currentTime > 1.5); await wait(400); screen("windows-film")
   const film = await run(() => { const v = document.querySelector("video"); return {own, src: v.currentSrc, w: v.videoWidth, h: v.videoHeight, length: v.duration, at: v.currentTime} }); say("plays " + JSON.stringify(film))
