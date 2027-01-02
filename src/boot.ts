@@ -37,12 +37,15 @@ window.fetch = (what: RequestInfo | URL, how?: RequestInit) => typeof what === "
 // Pictures that a media server only gives with a sign-in come through Mizly too.
 const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src")!
 Object.defineProperty(HTMLImageElement.prototype, "src", {...src, set(this: HTMLImageElement, url: string) {
+  arriving.delete(this)
   if (!own(url)) return src.set!.call(this, url.replace(/^\/(?!\/)/, ""))   // Mizly's own pictures lie next to this page
-  const coming = ask(url).then(async r => {
-    const at = r.ok ? URL.createObjectURL(await r.blob()) : ""
+  const coming: Promise<void> = ask(url).then(async r => {
+    const got = r.ok ? await r.blob() : null
+    if (arriving.get(this) !== coming) return   // it shows another picture by now
+    const at = got ? URL.createObjectURL(got) : ""
     if (at) for (const e of ["load", "error"]) this.addEventListener(e, () => URL.revokeObjectURL(at), {once: true})
     src.set!.call(this, at || "data:,")
-  }).catch(() => src.set!.call(this, "data:,"))
+  }).catch(() => { if (arriving.get(this) === coming) src.set!.call(this, "data:,") })
   arriving.set(this, coming)
 }})
 // The pages wait for a picture before they show it, and one that comes through Mizly has no address yet when they start to.

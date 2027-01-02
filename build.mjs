@@ -5,7 +5,7 @@ import {cpSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "node:fs"
 const XBOX = process.argv[2] === "xbox", OUT = XBOX ? "dist-xbox" : "dist", MIZLY = "mizly", target = XBOX ? "chrome115" : "chrome85"
 rmSync(OUT, {recursive: true, force: true}); mkdirSync(OUT + "/lib", {recursive: true})
 await build({entryPoints: [XBOX ? "src/xbox.ts" : "src/boot.ts"], bundle: true, format: "iife", target, outfile: OUT + "/boot.js"})
-let page = readFileSync(`${MIZLY}/server/web/index.html`, "utf8")
+let page = readFileSync(`${MIZLY}/server/web/index.html`, "utf8").replace('<script id="hls" async ', "<script ")   // here it lies next to the page, so nothing waits for it
 const scripts = [...page.matchAll(/<script src="\/([^"]+)"><\/script>\n/g)].map(m => m[1])
 for (const f of scripts) f.startsWith("lib/") ? cpSync(`${MIZLY}/server/web/${f}`, `${OUT}/${f}`) : writeFileSync(`${OUT}/${f}`, (await transform(readFileSync(`${MIZLY}/server/web/${f}`, "utf8").replaceAll('"ExoPlayer"', XBOX ? '"Xbox"' : '"Samsung"'), {target})).code)
 // The pages are laid out for a TV of 960 by 540, as on Android. LG's and Samsung's say 1920 by 1080, so every size is doubled.
