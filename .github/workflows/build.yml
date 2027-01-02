@@ -28,21 +28,26 @@ jobs:
         if: always()
         with: {name: pictures, path: test/pictures}
 
-  # Signs the Samsung app: for the store on main, once the two secrets are there, and otherwise only to see that it works.
+  # The certificate for Samsung's store is only on the owner's server. This tries the same steps with one that's made for the moment.
   samsung:
     needs: build
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with: {name: Mizly-tv, path: release}
-      - run: ./samsung-sign.sh release/Mizly-samsung-*.wgt
-        env:
-          SAMSUNG_CERT: ${{github.ref == 'refs/heads/main' && secrets.SAMSUNG_CERT || ''}}
-          SAMSUNG_PASSWORD: ${{github.ref == 'refs/heads/main' && secrets.SAMSUNG_PASSWORD || ''}}
-      - uses: actions/upload-artifact@v7
-        with: {name: Mizly-samsung-signed, path: "release/*-store.wgt\nrelease/*-test.wgt"}
+      - run: |
+          curl -fsSLo r "https://raw.githubusercontent.com/Mizlytv/Mizly/samsung/deploy/mizly-release"
+          cat > try <<'T'
+          set -euo pipefail
+          WORK=$(mktemp -d) KEYS=$(mktemp -d); die() { echo "::error::$*"; exit 1; }
+          source <(sed -n '/^samsung_box() {/,/^}/p; /^samsung_sign() {/,/^}/p' r)
+          samsung_box; chown 1000 "$KEYS"; echo only-a-test > "$KEYS/samsung.pass"
+          docker run --rm --network none -v "$KEYS:/work" --entrypoint /home/tv/tizen-studio/tools/ide/bin/tizen mizly-samsung certificate -a Test -p only-a-test -f samsung -- /work
+          samsung_sign "$(ls release/Mizly-samsung-*.wgt)" signed.wgt
+          unzip -l signed.wgt | tail -4
+          T
+          sudo bash try
 
   # Only this Windows still has what builds apps for Xbox.
   xbox:
@@ -70,21 +75,21 @@ jobs:
         if: always()
         with: {name: pictures-xbox, path: test/pictures}
 
-  # A new version number becomes a release, with the files to hand in at Samsung and LG. Only once there is a certificate for the store.
+  # A new version number waits as a draft until the owner signs it with Mizly's deploy/mizly-release. Once it's out it stays as it was.
   publish:
     needs: [build, samsung, xbox]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    permissions: {contents: write}
+    permissions: {contents: write, id-token: write, attestations: write}
+    env: {GH_TOKEN: "${{github.token}}", GH_REPO: "${{github.repository}}"}
     steps:
-      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with: {name: Mizly-tv, path: release}
-      - uses: actions/download-artifact@v7
-        with: {name: Mizly-samsung-signed, path: release}
+      # GitHub's own proof that these files were built from this commit. The owner's server signs nothing without it.
+      - uses: actions/attest-build-provenance@v4
+        with: {subject-path: "release/*.wgt\nrelease/*.ipk"}
       - run: |
-          v=v$(node -p "require('./package.json').version")
-          ls release/*-store.wgt || { echo "::warning::No SAMSUNG_CERT yet, so there is no release"; exit 0; }
-          gh release view "$v" >/dev/null 2>&1 && { echo "$v is already out"; exit 0; }
-          gh release create "$v" release/*-store.wgt release/*.ipk --target "$GITHUB_SHA" --title "Mizly for TVs ${v#v}" --notes "Files for the stores of Samsung (.wgt) and LG (.ipk)."
-        env: {GH_TOKEN: "${{github.token}}"}
+          cd release; w=$(ls Mizly-samsung-*.wgt); v=${w#Mizly-samsung-}; v=v${v%.wgt}
+          if [ "$(gh release view "$v" --json isDraft -q .isDraft 2>/dev/null)" = false ]; then echo "$v is already out"; exit 0; fi
+          gh release list --json tagName,isDraft -q '.[]|select(.isDraft).tagName' | while read -r old; do gh release delete "$old" --yes; done
+          gh release create "$v" ./*.wgt ./*.ipk --draft --target "$GITHUB_SHA" --title "Mizly for TVs ${v#v}" --notes "For the stores: Mizly-samsung-${v#v}-store.wgt is signed for Samsung, and the .ipk is for LG. The README says how to put Mizly on your own TV."

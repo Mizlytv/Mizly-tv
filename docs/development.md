@@ -7,7 +7,6 @@
 - `src/old.ts`: what older TVs' browsers lack
 - `build.mjs`: takes Mizly's own pages, for older browsers and twice the size, because these TVs say 1920 by 1080 where Android says 960 by 540
 - `pack.mjs`: makes the files to install
-- `samsung-sign.sh`: signs the Samsung app. On `main`, GitHub does that with the secrets `SAMSUNG_CERT`, which is `author.p12` in base64, and `SAMSUNG_PASSWORD`. A new version in `package.json` then becomes a release
 - `src/xbox.ts`, `xbox/`: the Xbox app. `Files.cs` gives the pages and asks the media servers, `Film.cs` plays, `Pad.cs` reads the controller, `Near.cs` looks for servers. The pages and the app
   talk the way they do in the Android app. Building it takes Windows: `xbox/build.ps1`, after `npm run build`
 
@@ -20,3 +19,6 @@ npm run pack    # in release/
 ```
 
 `MIZLY` in `package.json` says which Mizly goes in.
+
+A new version in `package.json` waits as a draft on GitHub until the owner agrees to it under Admin in their own Mizly. Their server then signs the Samsung app, with a certificate that is nowhere
+else, and publishes it ([how](https://github.com/Mizlytv/Mizly/blob/main/docs/development.md#signing)). Uploading the files at Samsung and LG stays by hand.
