@@ -57,8 +57,10 @@ if (av) {
         // Tracks can only be chosen while it plays.
         may(() => av.play())
         if (sounds.length > 1) may(() => av.setSelectTrack("AUDIO", sound.index))
-        if (text) may(() => av.setSelectTrack("TEXT", text.index)); else may(() => av.setSilentSubtitle(true))
+        may(() => av.setSilentSubtitle(!text))   // the film before may have left it the other way
+        if (text) may(() => av.setSelectTrack("TEXT", text.index))
         if (paused) may(() => av.pause())
+        if (document.hidden) may(() => av.suspend())
         tell("ready")
       }
       start ? skip(start, begin) : begin()
@@ -87,9 +89,10 @@ if (av) {
   }}
   // Samsung wants the player let go of while another app is in front.
   document.addEventListener("visibilitychange", () => {
-    if (!opened) return
-    if (!document.hidden) return void may(() => av.restore())
-    paused = true; may(() => av.pause()); may(() => av.suspend()); tell("pause", true)
+    if (!film) return
+    if (!document.hidden) return void (opened && may(() => av.restore()))
+    paused = true; if (opened) { may(() => av.pause()); may(() => av.suspend()) }   // one that's still opening stops as soon as it's there
+    tell("pause", true)
   })
 }
 /** What Mizly has to know about this player when it picks how to play. */

@@ -43,7 +43,7 @@ try {
     for (let n = 0; n < 6 && !/Jellyfin/.test(await at()); n++) await key("ArrowDown"); assert.match(await at(), /Jellyfin/)
     await key("Enter"); await has("main form input"); await go("ArrowDown", "main form input"); await shot("form")
     for (const [n, v] of [den.address, "jake", "pw"].entries()) { if (n) await key("ArrowDown"); await page.keyboard.type(v) }
-    await go("ArrowDown", "main form button.main"); await key("Enter"); await has("section .row .card"); await page.waitForTimeout(800); await shot("home")
+    await go("ArrowDown", "main form button.main"); await key("Enter"); await page.waitForFunction(() => /default settings/.test(document.activeElement?.textContent)); await shot("ready"); await key("Enter"); await has("section .row .card"); await page.waitForTimeout(800); await shot("home")
   })
   await step("remembers it the next time", async () => { await page.reload(); await has("section .row .card") })
   await step("the arrows reach the film, and it plays", async () => {

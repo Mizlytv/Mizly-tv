@@ -39,7 +39,7 @@ try {
   await key("Enter"); await has("main form input"); await go("ArrowDown", "main form input")
   assert.equal((await said("typing")).at(-1).on, true, "the app must know a field is chosen")
   for (const [n, v] of [server.address, "jake", "pw"].entries()) { if (n) await key("ArrowDown"); await page.keyboard.type(v) }
-  await go("ArrowDown", "main form button.main"); await key("Enter"); await has("section .row .card"); await page.waitForTimeout(800); await page.screenshot({path: "test/pictures/xbox-home.png"})
+  await go("ArrowDown", "main form button.main"); await key("Enter"); await page.waitForFunction(() => /default settings/.test(document.activeElement?.textContent)); await key("Enter"); await has("section .row .card"); await page.waitForTimeout(800); await page.screenshot({path: "test/pictures/xbox-home.png"})
   await go("ArrowDown", ".card"); await key("Enter"); await has(".hero .main"); await page.waitForTimeout(300); await key("Enter")
   await page.waitForFunction(() => window.xboxFilm?.at > .5)
   const [film] = await said("load"); assert.match(film.url, new RegExp(`^http://${server.address}/`)); assert.ok(film.pick); assert.equal(await page.evaluate(() => document.querySelector("video").currentSrc), "")
