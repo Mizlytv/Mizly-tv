@@ -5,7 +5,7 @@
   "description": "Mizly for LG, Samsung and Vizio TVs",
   "license": "MIT",
   "type": "module",
-  "mizly": "99f09df1b29955c5cd6e83602d06f23e1df8052d",
+  "mizly": "726207e1dfb8c5ba38fc81f9ce4bc7366731af16",
   "scripts": {
     "mizly": "bash mizly.sh",
     "build": "tsc && node build.mjs && node build.mjs xbox",
