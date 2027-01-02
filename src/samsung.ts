@@ -12,10 +12,12 @@ const av = page.webapis?.avplay
 /** Asks for something the player may refuse at this moment, and says whether it did it. */
 const may = (run: () => void) => { try { run(); return true } catch (e) { console.warn("avplay", e); return false } }
 const about = (t?: Track): Record<string, string | undefined> => { try { return JSON.parse(t!.extra_info) } catch { return {} } }
+/** What a subtitle says without its markup. The browser reads it in a page of its own, where nothing runs or loads. */
+const plain = (says: string) => new DOMParser().parseFromString(says.replace(/<br\s*\/?>/gi, "\n").replace(/\{\\[^}]*\}/g, ""), "text/html").body.textContent!.trim()
 const tell = (name: string, data: unknown = null) => page.mizlyHear?.({name, data})
 
 if (av) {
-  page.mizlyAgent = " MizlyApp/1.0.4+exo TV"   // the pages then hand films over, as they do to Android's own player
+  page.mizlyAgent = " MizlyApp/1.1.0+exo TV"   // the pages then hand films over, as they do to Android's own player
   let film = 0, opened = false, paused = true, skipping = false, next: number | null = null, until = 0, now = 0
   const hole = Object.assign(document.createElement("object"), {type: "application/avplayer"}), words = Object.assign(document.createElement("div"), {id: "words"})
   hole.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1"
@@ -55,8 +57,10 @@ if (av) {
         // Tracks can only be chosen while it plays.
         may(() => av.play())
         if (sounds.length > 1) may(() => av.setSelectTrack("AUDIO", sound.index))
-        if (text) may(() => av.setSelectTrack("TEXT", text.index)); else may(() => av.setSilentSubtitle(true))
+        may(() => av.setSilentSubtitle(!text))   // the film before may have left it the other way
+        if (text) may(() => av.setSelectTrack("TEXT", text.index))
         if (paused) may(() => av.pause())
+        if (document.hidden) may(() => av.suspend())
         tell("ready")
       }
       start ? skip(start, begin) : begin()
@@ -67,7 +71,7 @@ if (av) {
         oncurrentplaytime: (ms: number) => { now = ms; if (until && ms >= until) { until = 0; words.textContent = "" } if (opened && !skipping) tell("time-pos", ms / 1000) },
         onbufferingstart: () => { if (opened && !skipping) tell("paused-for-cache", true) }, onbufferingcomplete: () => { if (opened && !skipping) tell("paused-for-cache", false) },
         onstreamcompleted: () => { if (opened) tell("eof-reached", true) }, onerror: (why: string) => fail(why),
-        onsubtitlechange: (ms: string, says: string) => { words.textContent = says.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>|\{\\[^}]*\}/g, "").trim(); until = now + Number(ms) },
+        onsubtitlechange: (ms: string, says: string) => { words.textContent = plain(says); until = now + Number(ms) },
       })
       av.setDisplayRect(0, 0, 1920, 1080); av.setDisplayMethod("PLAYER_DISPLAY_MODE_LETTER_BOX")   // it always counts in 1920 by 1080
       av.prepareAsync(ready, e => { if (mine === film) fail(e?.name ?? "couldn't open") })
@@ -85,9 +89,10 @@ if (av) {
   }}
   // Samsung wants the player let go of while another app is in front.
   document.addEventListener("visibilitychange", () => {
-    if (!opened) return
-    if (!document.hidden) return void may(() => av.restore())
-    paused = true; may(() => av.pause()); may(() => av.suspend()); tell("pause", true)
+    if (!film) return
+    if (!document.hidden) return void (opened && may(() => av.restore()))
+    paused = true; if (opened) { may(() => av.pause()); may(() => av.suspend()) }   // one that's still opening stops as soon as it's there
+    tell("pause", true)
   })
 }
 /** What Mizly has to know about this player when it picks how to play. */

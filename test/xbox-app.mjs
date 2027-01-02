@@ -16,7 +16,8 @@ createServer((q, r) => {
 }).listen(9333, "127.0.0.1")
 const tell = async o => { for (let n = 0; n < 200 && !next; n++) await wait(50); assert.ok(next, "the app stopped answering"); return new Promise((ok, no) => { said = ok; next(o); setTimeout(no, 20000, Error("the app didn't answer " + JSON.stringify(o).slice(0, 200))) }) }
 setTimeout(() => { console.log("::error::took too long"); screen("windows-problem"); process.exit(1) }, 240000).unref()
-const run = async (what, arg) => { const got = JSON.parse(await tell({js: `(() => { try { return {is: (${what})(${JSON.stringify(arg) ?? ""})} } catch (e) { return {wrong: String(e)} } })()`})); if (got?.wrong) throw Error(got.wrong); return got?.is }
+const written = arg => arg === undefined ? "" : JSON.stringify(arg).replace(/[<>\/\u2028\u2029]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"))   // safe inside code
+const run = async (what, arg) => { const got = JSON.parse(await tell({js: `(() => { try { return {is: (${what})(${written(arg)})} } catch (e) { return {wrong: String(e)} } })()`})); if (got?.wrong) throw Error(got.wrong); return got?.is }
 const until = async (what, arg, most = 30000) => { for (const t = Date.now(); Date.now() - t < most; await wait(120)) if (await run(what, arg).catch(() => false)) return; throw Error("never: " + what + " " + (arg ?? "")) }
 const has = what => until(w => [...document.querySelectorAll(w)].some(e => e.getClientRects().length), what)
 const CODES = {ArrowDown: 40, ArrowUp: 38, ArrowLeft: 37, ArrowRight: 39, Enter: 13}, key = async k => { await tell({key: k, code: CODES[k]}); await wait(150) }
@@ -30,12 +31,13 @@ try {
   for (let n = 0; n < 6 && !/Jellyfin/.test(await at()); n++) await key("ArrowDown")
   await key("Enter"); await has("main form input"); await go("ArrowDown", "main form input")
   for (const [n, v] of [den.address, "jake", "pw"].entries()) { if (n) await key("ArrowDown"); await run(v => document.execCommand("insertText", false, v), v) }
-  await go("ArrowDown", "main form button.main"); await key("Enter"); await has("section .row .card"); await wait(800); screen("windows-home"); say("connects a media server")
+  await go("ArrowDown", "main form button.main"); await key("Enter"); await until(() => /default settings/.test(document.activeElement?.textContent)); await key("Enter"); await has("section .row .card"); await wait(800); screen("windows-home"); say("connects a media server")
   await go("ArrowDown", ".card"); await key("Enter"); await has(".hero .main"); await wait(400); await key("Enter")
   await until(() => document.querySelector("video").currentTime > 1.5); await wait(400); screen("windows-film")
   const film = await run(() => { const v = document.querySelector("video"); return {own, src: v.currentSrc, w: v.videoWidth, h: v.videoHeight, length: v.duration, at: v.currentTime} }); say("plays " + JSON.stringify(film))
   assert.deepEqual([film.own, film.src, film.w, film.h], [true, "", 640, 360], "the Xbox's own player has to show it")
   const pixel = await run(() => getComputedStyle(document.body).backgroundColor); assert.equal(pixel, "rgba(0, 0, 0, 0)")
+  assert.equal(await run(() => { const zoomed = OWN.zoom && borderless; OWN.set("zoom", 1.5); return zoomed }), true); await wait(500); screen("windows-closer"); await run(() => { fit() }); say("fills the screen, " + await run(() => closer().toFixed(2)))
   await run(() => { document.querySelector("video").currentTime = 7 }); await until(() => document.querySelector("video").currentTime > 7.5 && !document.querySelector("video").seeking); say("skips")
   await run(() => document.querySelector("video").pause()); await wait(300); const [one, two] = [await run(() => document.querySelector("video").currentTime), (await wait(700), await run(() => document.querySelector("video").currentTime))]; assert.ok(two - one < .3, "pause pauses"); await run(() => document.querySelector("video").play())
   await until(() => document.querySelector("video").ended || document.getElementById("player").hidden); say("gets to the end")
