@@ -3,7 +3,6 @@ name: build
 on:
   push: {branches: [main]}
   pull_request:
-  workflow_dispatch:
 permissions: {contents: read}
 jobs:
   build:
@@ -43,10 +42,13 @@ jobs:
           set -euo pipefail
           WORK=$(mktemp -d) KEYS=$(mktemp -d); die() { echo "::error::$*"; exit 1; }
           source <(sed -n '/^samsung_box() {/,/^}/p; /^samsung_sign() {/,/^}/p' r)
-          samsung_box; chown 1000 "$KEYS"; echo only-a-test > "$KEYS/samsung.pass"
-          date; docker run --rm --network none -v "$KEYS:/work" --entrypoint bash mizly-samsung -c 'cd /home/tv/tizen-studio; ./tools/ide/bin/tizen certificate -a Test -p only-a-test -f samsung -- /work; echo "exit $?"; ls -la /work; tail -25 ~/tizen-studio-data/cli/logs/*.log; find tools/certificate-generator -type f | head -40; java -version'
-          docker run --rm --network none --entrypoint bash mizly-samsung -c 'cd /home/tv/tizen-studio/tools/certificate-generator; tar c .' > "$WORK/c.tar"; mkdir "$WORK/c"; tar xf "$WORK/c.tar" -C "$WORK/c"; find "$WORK/c" -type f | while read -r x; do case $x in *.cer|*.crt|*.pem) echo "$x"; openssl x509 -in "$x" -noout -subject -dates 2>&1 || openssl x509 -inform DER -in "$x" -noout -subject -dates;; *.p12) echo "$x"; for p in tizenpkcs12passfordsigner tizencertificatefordevelopercaroqkfwk tizencertificateforpublickaroqkfwk; do openssl pkcs12 -legacy -in "$x" -passin pass:$p -nokeys 2>/dev/null | openssl x509 -noout -subject -dates 2>/dev/null && break; done;; esac; done
-          exit 1
+          openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=Test -days 2 -addext extendedKeyUsage=codeSigning -keyout k -out c 2>/dev/null
+          echo only-a-test > "$KEYS/samsung.pass"; openssl pkcs12 -export -inkey k -in c -name usercertificate -passout pass:only-a-test -out "$KEYS/samsung.p12"
+          samsung_sign "$(ls release/Mizly-samsung-*.wgt)" signed.wgt
+          sudo apt-get install -qy faketime >/dev/null; faketime '2026-12-30 10:00:00' openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=Old -days 1 -addext extendedKeyUsage=codeSigning -keyout k -out c 2>/dev/null; openssl x509 -in c -noout -dates
+          openssl pkcs12 -export -inkey k -in c -name usercertificate -passout pass:only-a-test -out "$KEYS/samsung.p12"
+          (samsung_sign "$(ls release/Mizly-samsung-*.wgt)" old.wgt) && { echo "OLD ONE WORKS"; unzip -l old.wgt | tail -4; } || echo "OLD ONE REFUSED"
+          unzip -l signed.wgt | tail -4
           T
           sudo bash try
 
