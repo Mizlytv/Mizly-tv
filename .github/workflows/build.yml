@@ -28,7 +28,7 @@ jobs:
         if: always()
         with: {name: pictures, path: test/pictures}
 
-  # The certificate for Samsung's store is only on the owner's server. This tries the same steps with one that's made for the moment.
+  # The certificate for Samsung's store is only on the owner's server. This makes one in the same way, and signs with that.
   samsung:
     needs: build
     runs-on: ubuntu-24.04
@@ -41,13 +41,10 @@ jobs:
           cat > try <<'T'
           set -euo pipefail
           WORK=$(mktemp -d) KEYS=$(mktemp -d); die() { echo "::error::$*"; exit 1; }
-          source <(sed -n '/^samsung_box() {/,/^}/p; /^samsung_sign() {/,/^}/p' r)
-          openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=Test -days 2 -addext extendedKeyUsage=codeSigning -keyout k -out c 2>/dev/null
-          echo only-a-test > "$KEYS/samsung.pass"; openssl pkcs12 -export -inkey k -in c -name usercertificate -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1 -passout pass:only-a-test -out "$KEYS/samsung.p12"
+          source <(sed -n '/^samsung_[a-z]*() {/,/^}/p' r)
+          samsung_box; samsung_new; cp "$WORK/samsung.p12" "$KEYS/samsung.p12"; cp "$WORK/pass" "$KEYS/samsung.pass"
+          openssl pkcs12 -legacy -in "$KEYS/samsung.p12" -passin file:"$KEYS/samsung.pass" -nokeys -clcerts | openssl x509 -noout -subject -issuer -enddate -checkend 280000000
           samsung_sign "$(ls release/Mizly-samsung-*.wgt)" signed.wgt
-          sudo apt-get install -qy faketime >/dev/null; faketime '2026-12-30 10:00:00' openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=Old -days 1 -addext extendedKeyUsage=codeSigning -keyout k -out c 2>/dev/null; openssl x509 -in c -noout -dates
-          openssl pkcs12 -export -inkey k -in c -name usercertificate -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1 -passout pass:only-a-test -out "$KEYS/samsung.p12"
-          (samsung_sign "$(ls release/Mizly-samsung-*.wgt)" old.wgt) && { echo "OLD ONE WORKS"; unzip -l old.wgt | tail -4; } || echo "OLD ONE REFUSED"
           unzip -l signed.wgt | tail -4
           T
           sudo bash try
