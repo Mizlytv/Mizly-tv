@@ -28,6 +28,27 @@ jobs:
         if: always()
         with: {name: pictures, path: test/pictures}
 
+  # The certificate for Samsung's store is only on the owner's server. This makes one in the same way, and signs with that.
+  samsung:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v7
+        with: {name: Mizly-tv, path: release}
+      - run: |
+          curl -fsSLo r "https://raw.githubusercontent.com/Mizlytv/Mizly/samsung/deploy/mizly-release"
+          cat > try <<'T'
+          set -euo pipefail
+          WORK=$(mktemp -d) KEYS=$(mktemp -d); die() { echo "::error::$*"; exit 1; }
+          source <(sed -n '/^samsung_[a-z]*() {/,/^}/p' r)
+          samsung_box; samsung_new; cp "$WORK/samsung.p12" "$KEYS/samsung.p12"; cp "$WORK/pass" "$KEYS/samsung.pass"
+          openssl pkcs12 -legacy -in "$KEYS/samsung.p12" -passin file:"$KEYS/samsung.pass" -nokeys -clcerts | openssl x509 -noout -subject -issuer -enddate -checkend 280000000
+          samsung_sign "$(ls release/Mizly-samsung-*.wgt)" signed.wgt
+          unzip -l signed.wgt | tail -4
+          T
+          sudo bash try
+
   # Only this Windows still has what builds apps for Xbox.
   xbox:
     needs: build
@@ -53,3 +74,22 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: {name: pictures-xbox, path: test/pictures}
+
+  # A new version number waits as a draft until the owner signs it with Mizly's deploy/mizly-release. Once it's out it stays as it was.
+  publish:
+    needs: [build, samsung, xbox]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions: {contents: write, id-token: write, attestations: write}
+    env: {GH_TOKEN: "${{github.token}}", GH_REPO: "${{github.repository}}"}
+    steps:
+      - uses: actions/download-artifact@v7
+        with: {name: Mizly-tv, path: release}
+      # GitHub's own proof that these files were built from this commit. The owner's server signs nothing without it.
+      - uses: actions/attest-build-provenance@v4
+        with: {subject-path: "release/*.wgt\nrelease/*.ipk"}
+      - run: |
+          cd release; w=$(ls Mizly-samsung-*.wgt); v=${w#Mizly-samsung-}; v=v${v%.wgt}
+          if [ "$(gh release view "$v" --json isDraft -q .isDraft 2>/dev/null)" = false ]; then echo "$v is already out"; exit 0; fi
+          gh release list --json tagName,isDraft -q '.[]|select(.isDraft).tagName' | while read -r old; do gh release delete "$old" --yes; done
+          gh release create "$v" ./*.wgt ./*.ipk --draft --target "$GITHUB_SHA" --title "Mizly for TVs ${v#v}" --notes "For the stores: Mizly-samsung-${v#v}-store.wgt is signed for Samsung, and the .ipk is for LG. The README says how to put Mizly on your own TV."

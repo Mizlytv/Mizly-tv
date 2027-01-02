@@ -19,3 +19,6 @@ npm run pack    # in release/
 ```
 
 `MIZLY` in `package.json` says which Mizly goes in.
+
+A new version in `package.json` waits as a draft on GitHub until the owner agrees to it under Admin in their own Mizly. Their server then signs the Samsung app, with a certificate that is nowhere
+else, and publishes it ([how](https://github.com/Mizlytv/Mizly/blob/main/docs/development.md#signing)). Uploading the files at Samsung and LG stays by hand.
